@@ -362,15 +362,18 @@ context. From a project root, `orust run` uses `src/main.or` (or `src/main.rs`)
 and the generated Cargo project. Existing `orust.toml` projects remain
 readable for migration, but new projects use Cargo's standard manifest.
 
-## VS Code
+## Editors
 
-Install the ORust VS Code extension from its separate extension repository or
-release package. Install `orust-lsp` with the installer above and ensure
-Cargo's binary directory is on `PATH`.
+Local extensions are available for [VS Code](vscode-extension/README.md) and
+[Zed](zed-extension/README.md). Both associate `.or` files with ORust, provide
+syntax highlighting and connect to `orust-lsp` for document formatting and
+language features. LLDB integration currently
+debugs generated Rust files. ORust source breakpoints require additional source
+mapping work.
 
-The extension provides syntax highlighting, diagnostics, hover information,
-completion, formatting, source navigation, run commands, and debug commands.
-Rust sections continue to use the normal Rust Analyzer extension.
+The Zed extension includes an ORust icon theme, available in the icon theme
+selector. The [original ORust artwork](assets/orust-icon-artwork.png) and its
+editor-ready vector versions are included in the repository.
 
 ## Documentation
 

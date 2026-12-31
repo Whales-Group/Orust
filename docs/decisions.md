@@ -102,6 +102,19 @@ single-threaded code lightweight while preserving Tokio's real `Send` and
   representation; this keeps aliases usable across ORust/Rust boundaries while
   avoiding an implicit ownership or calling-convention conversion.
 
+## Semantic analysis scope
+
+- The OR0700–OR0703 pass analyzes one parsed program: type existence,
+  duplicate declarations, generic arity, and interface method presence.
+  Interface conformance checks method names only; signatures, supertrait
+  methods, and associated types remain rustc's responsibility.
+- The pass is deliberately single-file. `check` runs it for standalone files,
+  `lint` only outside projects, and `run`/`build`/`test` skip it; the LSP skips
+  documents that belong to a Cargo/ORust project. Applying single-program
+  analysis to a multi-file project would flag cross-module types as unknown,
+  so project-wide type checking stays with rustc until cross-file symbol
+  resolution exists.
+
 ## Documentation decisions
 
 - Project-aware documentation lints are recomputed after parsing because a

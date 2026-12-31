@@ -1,0 +1,12 @@
+[workspace]
+members = ["."]
+
+[package]
+name = "todo-server"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "todo-server"
+path = "target/rust/src/main.rs"
+

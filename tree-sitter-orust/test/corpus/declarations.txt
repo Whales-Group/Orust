@@ -1,0 +1,133 @@
+==================
+Class and method
+==================
+
+class Counter {
+  int count = 0;
+  Counter(this.count);
+  int value() { return count; }
+}
+
+---
+
+(source_file
+  (class_declaration
+    (identifier)
+    (class_body
+      (variable_declaration
+        (type)
+        (identifier)
+        (number_literal))
+      (constructor_declaration
+        (identifier)
+        (parameter_list
+          (parameter
+            (identifier))))
+      (function_declaration
+        (type)
+        (identifier)
+        (parameter_list)
+        (block
+          (return_statement
+            (identifier)))))))
+
+==================
+Functions and expressions
+==================
+
+async void main() {
+  var item = new Counter(1);
+  print(item.value() + 2);
+}
+
+---
+
+(source_file
+  (function_declaration
+    (type)
+    (identifier)
+    (parameter_list)
+    (block
+      (variable_declaration
+        (identifier)
+        (new_expression
+          (type
+            (identifier))
+          (arguments
+            (number_literal))))
+      (expression_statement
+        (call_expression
+          (identifier)
+          (arguments
+            (binary_expression
+              (call_expression
+                (member_expression
+                  (identifier)
+                  (identifier))
+                (arguments))
+              (number_literal))))))))
+
+==================
+Records and errors
+==================
+
+export error Missing { String path }
+void show() {
+  ({int count, String name}) item = (count: 2, name: "hi");
+}
+
+---
+
+(source_file
+  (error_declaration
+    (identifier)
+    (error_field
+      (type)
+      (identifier)))
+  (function_declaration
+    (type)
+    (identifier)
+    (parameter_list)
+    (block
+      (variable_declaration
+        (type
+          (record_type
+            (record_field
+              (type)
+              (identifier))
+            (record_field
+              (type)
+              (identifier))))
+        (identifier)
+        (parenthesized_expression
+          (named_expression
+            (identifier)
+            (number_literal))
+          (named_expression
+            (identifier)
+            (string_literal)))))))
+
+==================
+Imports and Rust
+==================
+
+rust use std::time::Duration;
+void wait() {
+  rust { let duration = Duration::from_secs(1); }
+}
+
+---
+
+(source_file
+  (rust_import
+    (identifier)
+    (identifier)
+    (identifier))
+  (function_declaration
+    (type)
+    (identifier)
+    (parameter_list)
+    (block
+      (rust_block
+        (rust_braced
+          (rust_text))))))

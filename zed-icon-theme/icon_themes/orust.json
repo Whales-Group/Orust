@@ -1,0 +1,31 @@
+{
+  "$schema": "https://zed.dev/schema/icon_themes/v0.3.0.json",
+  "name": "ORust Icons",
+  "author": "Whales Group",
+  "themes": [
+    {
+      "name": "ORust Icons",
+      "appearance": "dark",
+      "file_suffixes": {
+        "or": "orust"
+      },
+      "file_icons": {
+        "orust": {
+          "path": "./icons/orust.svg"
+        }
+      }
+    },
+    {
+      "name": "ORust Icons Light",
+      "appearance": "light",
+      "file_suffixes": {
+        "or": "orust"
+      },
+      "file_icons": {
+        "orust": {
+          "path": "./icons/orust.svg"
+        }
+      }
+    }
+  ]
+}

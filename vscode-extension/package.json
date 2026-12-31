@@ -1,0 +1,188 @@
+{
+  "name": "orust",
+  "displayName": "ORust",
+  "description": "ORust language support, language server and LLDB debugging",
+  "publisher": "whales-group",
+  "version": "0.0.2",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Debuggers"
+  ],
+  "main": "./src/extension.js",
+  "activationEvents": [
+    "onLanguage:orust",
+    "onDebugResolve:orust-lldb"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "orust",
+        "aliases": [
+          "ORust",
+          "orust"
+        ],
+        "extensions": [
+          ".or"
+        ],
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./icons/orust.svg",
+          "dark": "./icons/orust.svg"
+        }
+      }
+    ],
+    "grammars": [
+      {
+        "language": "orust",
+        "scopeName": "source.orust",
+        "path": "./syntaxes/orust.tmLanguage.json",
+        "embeddedLanguages": {
+          "meta.embedded.block.rust.orust": "rust"
+        }
+      }
+    ],
+    "breakpoints": [
+      {
+        "language": "rust"
+      }
+    ],
+    "debuggers": [
+      {
+        "type": "orust-lldb",
+        "label": "ORust (LLDB)",
+        "configurationAttributes": {
+          "launch": {
+            "properties": {
+              "buildFile": {
+                "type": "string",
+                "description": "ORust source to build before launch."
+              },
+              "program": {
+                "type": "string",
+                "description": "Executable to debug. Omit to use the build result."
+              },
+              "cwd": {
+                "type": "string",
+                "description": "Working directory for the debuggee."
+              },
+              "args": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "env": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "stopOnEntry": {
+                "type": "boolean"
+              }
+            }
+          },
+          "attach": {
+            "properties": {
+              "pid": {
+                "type": "integer",
+                "description": "Process ID to attach to."
+              },
+              "program": {
+                "type": "string",
+                "description": "Executable path, if required by LLDB."
+              }
+            },
+            "required": [
+              "pid"
+            ]
+          }
+        },
+        "initialConfigurations": [
+          {
+            "type": "orust-lldb",
+            "request": "launch",
+            "name": "Debug current ORust file",
+            "buildFile": "${file}",
+            "stopOnEntry": true
+          }
+        ],
+        "configurationSnippets": [
+          {
+            "label": "ORust: Build and debug",
+            "description": "Build an ORust file and debug its generated Rust executable.",
+            "body": {
+              "type": "orust-lldb",
+              "request": "launch",
+              "name": "Debug ORust",
+              "buildFile": "${file}"
+            }
+          }
+        ]
+      }
+    ],
+    "commands": [
+      {
+        "command": "orust.run",
+        "title": "ORust: Run File"
+      },
+      {
+        "command": "orust.check",
+        "title": "ORust: Check File"
+      },
+      {
+        "command": "orust.build",
+        "title": "ORust: Build File"
+      },
+      {
+        "command": "orust.restartServer",
+        "title": "ORust: Restart Language Server"
+      }
+    ],
+    "configuration": {
+      "title": "ORust",
+      "properties": {
+        "orust.lspPath": {
+          "type": "string",
+          "default": "orust-lsp",
+          "description": "Path to the ORust language server executable."
+        },
+        "orust.cliPath": {
+          "type": "string",
+          "default": "orust",
+          "description": "Path to the ORust CLI executable."
+        },
+        "orust.lldbDapPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to lldb-dap. If empty, searches PATH and Xcode."
+        }
+      }
+    },
+    "configurationDefaults": {
+      "[orust]": {
+        "editor.defaultFormatter": "whales-group.orust"
+      }
+    }
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Whales-Group/Orust.git"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
+  },
+  "icon": "./icons/orust.png"
+}

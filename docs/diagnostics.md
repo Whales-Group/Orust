@@ -106,6 +106,52 @@ Use an `else` branch:
 var Some(value) = optional else { return; };
 ```
 
+## Semantic diagnostics
+
+Semantic checks run before codegen on a single source file: `orust check`,
+single-file `orust lint`, and the editor for standalone files. Project-wide
+type checking remains rustc's responsibility until cross-file analysis lands.
+
+### OR0700 — unknown type
+
+```orust
+class Holder {
+  Thing? item; // OR0700: unknown type `Thing`
+}
+```
+
+Declare `Thing`, import it, or correct the spelling.
+
+### OR0701 — duplicate type declaration
+
+```orust
+class Duplicate {}
+class Duplicate {} // OR0701: duplicate type declaration `Duplicate`
+```
+
+Rename one declaration or remove the duplicate.
+
+### OR0702 — wrong number of type arguments
+
+```orust
+class Parcel<T> {}
+Parcel<int, String> parcel; // OR0702: expects 1 type argument, found 2
+```
+
+Supply exactly the type parameters the declaration lists.
+
+### OR0703 — missing interface method
+
+```orust
+interface Persistable {
+  String key();
+}
+class Broken implements Persistable {} // OR0703: missing required method `key`
+```
+
+Implement the missing method with the declared signature, or remove the
+interface from the class.
+
 ## Documentation diagnostics
 
 Documentation warnings use the same line tracking and are fixable at the

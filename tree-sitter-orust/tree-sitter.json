@@ -1,0 +1,18 @@
+{
+  "grammars": [
+    {
+      "name": "orust",
+      "scope": "source.orust",
+      "path": ".",
+      "file-types": ["or"]
+    }
+  ],
+  "metadata": {
+    "version": "0.0.1",
+    "license": "MIT",
+    "description": "Tree-sitter grammar for ORust",
+    "links": {
+      "repository": "https://github.com/Whales-Group/Orust"
+    }
+  }
+}

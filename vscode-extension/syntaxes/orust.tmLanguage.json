@@ -1,0 +1,177 @@
+{
+  "name": "ORust",
+  "scopeName": "source.orust",
+  "fileTypes": [
+    "or"
+  ],
+  "patterns": [
+    {
+      "include": "#rust-block"
+    },
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#numbers"
+    },
+    {
+      "include": "#declarations"
+    },
+    {
+      "include": "#keywords"
+    },
+    {
+      "include": "#types"
+    },
+    {
+      "include": "#operators"
+    },
+    {
+      "include": "#calls"
+    }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.double-slash.orust",
+          "match": "//.*$"
+        },
+        {
+          "name": "comment.block.orust",
+          "begin": "/\\*",
+          "end": "\\*/",
+          "patterns": [
+            {
+              "include": "#comments"
+            }
+          ]
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.orust",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            {
+              "name": "constant.character.escape.orust",
+              "match": "\\\\."
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.single.orust",
+          "begin": "'",
+          "end": "'",
+          "patterns": [
+            {
+              "name": "constant.character.escape.orust",
+              "match": "\\\\."
+            }
+          ]
+        }
+      ]
+    },
+    "numbers": {
+      "name": "constant.numeric.orust",
+      "match": "\\b(?:0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|[0-9][0-9_]*(?:\\.[0-9][0-9_]*)?)(?:[a-zA-Z][a-zA-Z0-9_]*)?\\b"
+    },
+    "declarations": {
+      "patterns": [
+        {
+          "match": "\\b(class|interface|enum|error|typedef|type)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": {
+              "name": "keyword.declaration.orust"
+            },
+            "2": {
+              "name": "entity.name.type.orust"
+            }
+          }
+        },
+        {
+          "match": "\\b([A-Za-z_][A-Za-z0-9_]*(?:<[^>]+>)?)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?=\\()",
+          "captures": {
+            "1": {
+              "name": "storage.type.orust"
+            },
+            "2": {
+              "name": "entity.name.function.orust"
+            }
+          }
+        },
+        {
+          "match": "@[A-Za-z_][A-Za-z0-9_]*",
+          "name": "entity.name.tag.orust"
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "constant.language.orust",
+          "match": "\\b(?:true|false|null|this)\\b"
+        },
+        {
+          "name": "keyword.control.orust",
+          "match": "\\b(?:class|interface|enum|error|extension|on|extends|implements|typedef|type|import|export|as|show|hide|rust|use|pub|private|internal|static|final|factory|async|await|spawn|copy|lend|mut|shared|var|new|this|null|return|throw|throws|if|else|while|for|in|switch|case|default|try|catch|break|continue|when)\\b"
+        }
+      ]
+    },
+    "types": {
+      "name": "storage.type.orust",
+      "match": "\\b(?:void|int|double|bool|String|Future|List|Map|Set|Option|Result)\\b"
+    },
+    "operators": {
+      "name": "keyword.operator.orust",
+      "match": "\\?\\.|\\?\\?|::|=>|==|!=|<=|>=|&&|\\|\\||[+*/%!=<>?&|-]"
+    },
+    "calls": {
+      "name": "entity.name.function.orust",
+      "match": "\\b[A-Za-z_][A-Za-z0-9_]*(?=\\s*\\()"
+    },
+    "rust-block": {
+      "name": "meta.embedded.block.rust.orust",
+      "begin": "\\brust\\s*\\{",
+      "end": "\\}",
+      "patterns": [
+        {
+          "include": "#rust-braces"
+        },
+        {
+          "include": "source.rust"
+        },
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#strings"
+        }
+      ]
+    },
+    "rust-braces": {
+      "begin": "\\{",
+      "end": "\\}",
+      "patterns": [
+        {
+          "include": "#rust-braces"
+        },
+        {
+          "include": "source.rust"
+        },
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#strings"
+        }
+      ]
+    }
+  }
+}

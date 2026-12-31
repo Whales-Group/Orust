@@ -1,0 +1,14 @@
+[
+  {
+    "label": "ORust: Debug standalone file",
+    "adapter": "orust-lldb",
+    "request": "launch",
+    "program": "$ZED_WORKTREE_ROOT/target/rust/target/debug/orust-generated",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "build": {
+      "command": "orust",
+      "args": ["build", "$ZED_FILE"],
+      "cwd": "$ZED_WORKTREE_ROOT"
+    }
+  }
+]

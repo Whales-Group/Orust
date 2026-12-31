@@ -1,0 +1,25 @@
+id = "orust"
+name = "ORust"
+version = "0.0.2"
+schema_version = 1
+authors = ["Whales Group"]
+description = "ORust language server, syntax highlighting and LLDB debugging"
+repository = "https://github.com/Whales-Group/Orust"
+
+[language_servers.orust-lsp]
+name = "ORust Language Server"
+languages = ["ORust"]
+
+[debug_adapters.orust-lldb]
+schema_path = "debug_adapter_schemas/orust-lldb.json"
+
+[debug_locators.orust-build]
+
+# The local development setup script adds the pinned [grammars.orust] entry.
+# Keep grammar source outside the grammars directory reserved for Zed's checkout.
+# Published extensions must pin a publicly accessible grammar repository and rev.
+
+# BEGIN GENERATED LOCAL GRAMMAR
+[grammars.orust]
+repository = "file:///Users/jesseoyofodan/Development/Projects/Digitwhale/Orust/target/zed-grammar-repo"
+rev = "f9cc676240fd35252cfbf38012edf247db5ca711"

@@ -587,6 +587,7 @@ name = "orust-lsp"
 version = "0.1.13"
 dependencies = [
  "orust-emit",
+ "orust-lower",
  "orust-syntax",
  "serde_json",
  "tokio",

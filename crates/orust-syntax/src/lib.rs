@@ -485,27 +485,82 @@ impl Program {
     }
 }
 
-/// Apply the deterministic source formatter used by the CLI. It only removes
-/// trailing horizontal whitespace, preserving comments, line endings, and
-/// blank-line structure.
+/// Indent existing ORust lines by delimiter depth and remove trailing horizontal
+/// whitespace. Preserve line endings, blank lines, and multiline literals,
+/// comments and embedded Rust verbatim.
 pub fn format_source(source: &str) -> String {
-    source
-        .split_inclusive('\n')
-        .map(|line| {
-            if let Some(content) = line.strip_suffix('\n') {
-                let (body, carriage_return) = content
-                    .strip_suffix('\r')
-                    .map_or((content, ""), |body| (body, "\r"));
-                format!(
-                    "{}{}\n",
-                    body.trim_end_matches([' ', '\t']),
-                    carriage_return
-                )
-            } else {
-                line.trim_end_matches([' ', '\t']).to_owned()
-            }
+    let Ok(lexed) = lex(source) else {
+        return source.to_owned();
+    };
+    let mut protected: Vec<Span> = lexed
+        .tokens
+        .iter()
+        .filter(|token| {
+            matches!(
+                token.kind,
+                TokenKind::String(_) | TokenKind::RawRust(_) | TokenKind::RawRustExpr(_)
+            )
         })
-        .collect()
+        .map(|token| token.span)
+        .chain(lexed.comments.iter().map(|comment| comment.span))
+        .filter(|span| source[span.start..span.end].contains('\n'))
+        .collect();
+    protected.sort_by_key(|span| span.start);
+
+    let mut result = String::with_capacity(source.len());
+    let mut offset = 0;
+    let mut token_index = 0;
+    let mut protected_index = 0;
+    let mut depth: usize = 0;
+    for line in source.split_inclusive('\n') {
+        let end = offset + line.len();
+        while protected_index < protected.len() && protected[protected_index].end <= offset {
+            protected_index += 1;
+        }
+        let protected_span = protected.get(protected_index).copied();
+        let starts_inside = protected_span.is_some_and(|span| span.start < offset);
+        let intersects = protected_span.is_some_and(|span| span.start < end);
+        let (body, ending) = if let Some(body) = line.strip_suffix("\r\n") {
+            (body, "\r\n")
+        } else if let Some(body) = line.strip_suffix('\n') {
+            (body, "\n")
+        } else {
+            (line, "")
+        };
+        let first_token = token_index;
+        while token_index < lexed.tokens.len() && lexed.tokens[token_index].span.start < end {
+            token_index += 1;
+        }
+        let tokens = &lexed.tokens[first_token..token_index];
+        let closing = tokens
+            .iter()
+            .take_while(|token| matches!(token.kind, TokenKind::Symbol('}' | ')' | ']')))
+            .count();
+        let has_bom = offset == 0 && lexed.bom;
+        if starts_inside || has_bom {
+            result.push_str(body);
+        } else {
+            let content = body.trim_start_matches([' ', '\t']);
+            if !content.is_empty() {
+                result.push_str(&"  ".repeat(depth.saturating_sub(closing)));
+                result.push_str(if intersects {
+                    content
+                } else {
+                    content.trim_end_matches([' ', '\t'])
+                });
+            }
+        }
+        result.push_str(ending);
+        for token in tokens {
+            match token.kind {
+                TokenKind::Symbol('{' | '(' | '[') => depth += 1,
+                TokenKind::Symbol('}' | ')' | ']') => depth = depth.saturating_sub(1),
+                _ => {}
+            }
+        }
+        offset = end;
+    }
+    result
 }
 
 impl<T> Spanned<T> {
@@ -4218,6 +4273,25 @@ impl Parser {
 mod tests {
     use super::*;
     use proptest::prelude::*;
+
+    #[test]
+    fn formats_block_indentation_without_changing_multiline_content() {
+        let source = "class Example {  \r\nvoid run() {\r\nprint(\"{\");  \r\n}\r\n}\r\n";
+        let expected = "class Example {\r\n  void run() {\r\n    print(\"{\");\r\n  }\r\n}\r\n";
+        assert_eq!(format_source(source), expected);
+        assert_eq!(format_source(expected), expected);
+
+        let embedded =
+            "void main() {\nrust {\n  let x = 1;  \n}\n/* comment\n   unchanged  \n*/\n}\n";
+        let formatted = format_source(embedded);
+        assert!(formatted.contains("  rust {\n  let x = 1;  \n}"));
+        assert!(formatted.contains("/* comment\n   unchanged  \n*/"));
+        assert_eq!(format_source(&formatted), formatted);
+
+        let continued = "void main() {\nprint(\n[\n1,\n2\n]\n);\n}\n";
+        let expected = "void main() {\n  print(\n    [\n      1,\n      2\n    ]\n  );\n}\n";
+        assert_eq!(format_source(continued), expected);
+    }
 
     #[test]
     fn parses_a_class_and_preserves_spans() {

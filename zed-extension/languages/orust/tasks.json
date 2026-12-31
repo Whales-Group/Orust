@@ -1,0 +1,25 @@
+[
+  {
+    "label": "ORust: Run $ZED_FILENAME",
+    "command": "orust",
+    "args": ["run", "$ZED_FILE"],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "save": "all",
+    "tags": ["orust-main"]
+  },
+  {
+    "label": "ORust: Build $ZED_FILENAME",
+    "command": "orust",
+    "args": ["build", "$ZED_FILE"],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "save": "all",
+    "tags": ["orust-main"]
+  },
+  {
+    "label": "ORust: Check $ZED_FILENAME",
+    "command": "orust",
+    "args": ["check", "$ZED_FILE"],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "save": "all"
+  }
+]

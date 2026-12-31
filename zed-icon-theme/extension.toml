@@ -1,0 +1,7 @@
+id = "orust-icons"
+name = "ORust Icons"
+version = "0.0.1"
+schema_version = 1
+authors = ["Whales Group"]
+description = "An icon theme associating .or files with the ORust icon."
+repository = "https://github.com/Whales-Group/Orust"

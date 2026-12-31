@@ -9,3 +9,9 @@
 
 # Rust build output in nested example projects.
 **/target
+
+# Locally compiled Zed extension
+/zed-extension/extension.wasm
+
+# Zed creates its own Git checkout and compiled grammar here.
+/zed-extension/grammars/

@@ -1,0 +1,12 @@
+{
+  "languages": {
+    "ORust": {
+      "formatter": "language_server"
+    }
+  },
+  "file_types": {
+    "ORust": [
+      "or"
+    ]
+  }
+}

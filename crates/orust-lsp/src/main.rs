@@ -778,7 +778,7 @@ impl Backend {
             let parsed = parse(&source);
             let (program, diagnostics, symbols) = match parsed {
                 Ok(program) => {
-                    let diagnostics = program
+                    let mut diagnostics: Vec<tower_lsp::lsp_types::Diagnostic> = program
                         .lints
                         .iter()
                         .map(|lint| tower_lsp::lsp_types::Diagnostic {
@@ -792,6 +792,10 @@ impl Backend {
                             ..Default::default()
                         })
                         .collect();
+                    // Single-program analysis would flag cross-file types as unknown.
+                    if !is_project_document(&uri) {
+                        diagnostics.extend(semantic_diagnostics(&source, &program));
+                    }
                     let symbols = Backend::collect_symbols(&source, &program);
                     (Some(program), diagnostics, symbols)
                 }
@@ -924,6 +928,37 @@ fn completion_kind(kind: SymbolKind) -> CompletionItemKind {
         SymbolKind::STRUCT => CompletionItemKind::STRUCT,
         _ => CompletionItemKind::KEYWORD,
     }
+}
+
+fn is_cargo_project_manifest(path: &Path) -> bool {
+    fs::read_to_string(path)
+        .map(|text| text.lines().any(|line| line.trim() == "[package]"))
+        .unwrap_or(false)
+}
+
+fn is_project_document(uri: &Url) -> bool {
+    let Ok(path) = uri.to_file_path() else {
+        return false;
+    };
+    path.ancestors().skip(1).any(|dir| {
+        dir.join("orust.toml").is_file() || is_cargo_project_manifest(&dir.join("Cargo.toml"))
+    })
+}
+
+fn semantic_diagnostics(source: &str, program: &Program) -> Vec<tower_lsp::lsp_types::Diagnostic> {
+    orust_lower::analyze(program)
+        .into_iter()
+        .map(|diagnostic| tower_lsp::lsp_types::Diagnostic {
+            range: Backend::range(source, diagnostic.span),
+            severity: Some(tower_lsp::lsp_types::DiagnosticSeverity::ERROR),
+            code: Some(tower_lsp::lsp_types::NumberOrString::String(
+                diagnostic.code.into(),
+            )),
+            source: Some("orust".into()),
+            message: diagnostic.message,
+            ..Default::default()
+        })
+        .collect()
 }
 
 fn collect_or_files(root: &Path, output: &mut Vec<PathBuf>) {
@@ -1616,5 +1651,41 @@ mod tests {
             assert!(!builtin.signature.is_empty());
             assert!(builtin.documentation.contains("**Example**"));
         }
+    }
+
+    #[test]
+    fn semantic_diagnostics_report_errors_with_codes() {
+        let source = "class Holder { Thing? item; }";
+        let program = parse(source).unwrap();
+        let diagnostics = semantic_diagnostics(source, &program);
+        assert_eq!(diagnostics.len(), 1);
+        assert_eq!(
+            diagnostics[0].severity,
+            Some(tower_lsp::lsp_types::DiagnosticSeverity::ERROR)
+        );
+        assert_eq!(
+            diagnostics[0].code,
+            Some(tower_lsp::lsp_types::NumberOrString::String(
+                "OR0700".into()
+            ))
+        );
+    }
+
+    #[test]
+    fn project_documents_are_detected_by_manifest() {
+        let dir = std::env::temp_dir().join(format!("orust-lsp-project-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("main.or");
+        fs::write(&file, "void main() {}").unwrap();
+        let uri = Url::from_file_path(&file).unwrap();
+        fs::write(dir.join("Cargo.toml"), "[workspace]\nmembers = []\n").unwrap();
+        assert!(!is_project_document(&uri));
+        fs::write(
+            dir.join("Cargo.toml"),
+            "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n",
+        )
+        .unwrap();
+        assert!(is_project_document(&uri));
+        fs::remove_dir_all(&dir).unwrap();
     }
 }

@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ls *)",
+      "Bash(cargo build *)",
+      "Bash(./target/debug/orust *)",
+      "Bash(cargo test *)",
+      "Bash(python3 *)",
+      "Bash(cat *)",
+      "Bash(grep *)",
+      "Bash(../../target/debug/orust *)",
+      "Bash(rm *)",
+      "Bash(cargo check)",
+      "Bash(cargo metadata *)",
+      "Bash(rustup *)",
+      "Bash(git clone *)",
+      "Bash(which *)",
+      "Bash(xcrun *)",
+      "Bash(cargo install *)",
+      "Bash(find *)",
+      "Bash(curl *)",
+      "Bash(uname *)",
+      "Bash(mkdir *)",
+      "Bash(gunzip *)",
+      "Bash(chmod *)",
+      "Bash(./target/tools/tree-sitter *)"
+    ]
+  },
+  "$version": 4
+}
