@@ -538,6 +538,7 @@ version = "0.1.13"
 dependencies = [
  "orust-diag",
  "orust-emit",
+ "orust-lower",
  "orust-runtime",
  "orust-syntax",
 ]
@@ -547,6 +548,7 @@ name = "orust-conformance"
 version = "0.1.13"
 dependencies = [
  "orust-emit",
+ "orust-lower",
  "orust-syntax",
 ]
 

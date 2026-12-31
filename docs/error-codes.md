@@ -38,6 +38,10 @@ renumbered.
 | OR0614 | documentation | Summary style is below the configured quality threshold. |
 | OR0615 | documentation | A TODO/FIXME/HACK/XXX work marker is present. |
 | OR0616 | configuration | A suppression names an unknown ORust lint code. |
+| OR0700 | semantic analysis | A referenced type name is not declared or imported. |
+| OR0701 | semantic analysis | A type name is declared more than once in one source unit. |
+| OR0702 | semantic analysis | A generic type has the wrong number of type arguments. |
+| OR0703 | semantic analysis | A class is missing a required interface method. |
 | OR0099 | runtime panic | The runtime received an otherwise-unclassified panic. |
 
 The original Rust code remains available in debug output, but user-facing

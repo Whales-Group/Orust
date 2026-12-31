@@ -16,4 +16,5 @@ path = "src/main.rs"
 orust-syntax = { version = "0.1.13", path = "../orust-syntax" }
 orust-emit = { version = "0.1.13", path = "../orust-emit" }
 orust-diag = { version = "0.1.13", path = "../orust-diag" }
+orust-lower = { version = "0.1.13", path = "../orust-lower" }
 orust-runtime = { version = "0.1.13", path = "../orust-runtime" }

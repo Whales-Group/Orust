@@ -1,0 +1,37 @@
+interface Identifiable {
+  int id();
+}
+
+class Order implements Identifiable {
+  int orderId;
+  int totalCents;
+
+  Order(this.orderId, this.totalCents);
+
+  int id() { return orderId; }
+}
+
+class Repository<T> {
+  List<T> records;
+
+  Repository(this.records);
+  T? first() { return null; }
+}
+
+class OrderService {
+  Map<String, List<Order?>>? cache;
+  Repository<Order> repository;
+
+  OrderService(this.repository);
+  Order? find(String key) { return null; }
+  List<Order> recent() { return []; }
+}
+
+Repository<Order>? createRepository() {
+  return null;
+}
+
+void main() {
+  var order = new Order(42, 1299);
+  print(order.id());
+}

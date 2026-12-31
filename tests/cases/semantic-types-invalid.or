@@ -1,0 +1,13 @@
+interface Persistable {
+  String key();
+}
+
+class Broken implements Persistable {}
+class Parcel<T> {}
+class Duplicate {}
+class Duplicate {}
+
+class TypeProbe {
+  Thing? unknownValue;
+  Parcel<int, String> wrongArity;
+}

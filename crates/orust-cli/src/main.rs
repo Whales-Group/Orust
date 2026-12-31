@@ -84,6 +84,25 @@ fn report_lints(program: &orust_syntax::Program) {
     }
 }
 
+fn report_semantic_diagnostics(program: &orust_syntax::Program, path: &str) -> bool {
+    let mut has_errors = false;
+    for diagnostic in orust_lower::analyze(program) {
+        has_errors = true;
+        let offset = diagnostic.span.start.min(program.source.len());
+        let prefix = &program.source[..offset];
+        let line = prefix.bytes().filter(|byte| *byte == b'\n').count() + 1;
+        let column = prefix
+            .rsplit('\n')
+            .next()
+            .map_or(1, |line| line.chars().count() + 1);
+        eprintln!(
+            "error[{}] at {path}:{line}:{column}: {}",
+            diagnostic.code, diagnostic.message
+        );
+    }
+    has_errors
+}
+
 fn html_escape(value: &str) -> String {
     value
         .replace('&', "&amp;")
@@ -809,6 +828,18 @@ fn explain_code(code: &str) -> Option<&'static str> {
         "OR0017" => Some(
             "OR0017 — unreachable pattern\n\nWhat happened:\nAn earlier match pattern already handles every value this pattern could receive.\n\nFixes:\nRemove the redundant case or reorder the patterns.\n\nRust equivalent:\nrustc emits the `unreachable_patterns` lint.\n",
         ),
+        "OR0700" => Some(
+            "OR0700 — unknown type\n\nWhat happened:\nA referenced type name is not declared, imported, or built in.\n\nFixes:\nDeclare the type, import it, or correct the spelling.\n\nRust equivalent:\nORust reports this before codegen; rustc would report E0412 on the generated Rust.\n",
+        ),
+        "OR0701" => Some(
+            "OR0701 — duplicate type declaration\n\nWhat happened:\nThe same type name is declared more than once in one source unit.\n\nFixes:\nRename one declaration or remove the duplicate.\n\nRust equivalent:\nORust reports this before codegen; rustc would report E0428 on the generated Rust.\n",
+        ),
+        "OR0702" => Some(
+            "OR0702 — wrong number of type arguments\n\nWhat happened:\nA generic type is used with a different number of type arguments than its declaration expects.\n\nFixes:\nSupply exactly the type parameters the declaration lists, or omit them all for a non-generic type.\n\nRust equivalent:\nORust reports this before codegen; rustc would report E0107 on the generated Rust.\n",
+        ),
+        "OR0703" => Some(
+            "OR0703 — missing interface method\n\nWhat happened:\nA class implements an interface but does not define one of its required methods.\n\nFixes:\nImplement the missing method with the declared signature, or remove the interface from the class.\n\nRust equivalent:\nORust reports this before codegen; rustc would report E0046 on the generated trait implementation.\n",
+        ),
         "OR0601" => Some("OR0601 — documentation comment documents nothing\n\nAdd a declaration after the doc comment or suppress with `// orust:allow(OR0601)`.\n"),
         "OR0602" => Some("OR0602 — inherited documentation has no parent\n\nAdd documentation to the interface method or remove `@inheritDoc`.\n"),
         "OR0603" => Some("OR0603 — unknown documentation tag\n\nUse a supported doc tag or suppress with `// orust:allow(OR0603)`.\n"),
@@ -1494,9 +1525,12 @@ fn lint_path(path: &str, features: Option<&str>, offline: bool) -> ExitCode {
         }
     };
     report_lints(&program);
+    let is_project = project_manifest_for(source_path).is_some();
+    if !is_project && report_semantic_diagnostics(&program, path) {
+        return ExitCode::FAILURE;
+    }
     let lint_project = PathBuf::from("target/orust-lint");
     let _ = fs::remove_dir_all(&lint_project);
-    let is_project = project_manifest_for(source_path).is_some();
     let generated = if is_project {
         write_generated_project_tree_at(source_path, false, false, lint_project.clone())
     } else {
@@ -2530,6 +2564,9 @@ fn main() -> ExitCode {
         }
         Ok(program) => {
             report_lints(&program);
+            if command == "check" && report_semantic_diagnostics(&program, &path) {
+                return ExitCode::FAILURE;
+            }
             match write_generated_project_kind(&program, library, include_comments) {
                 Err(error) => {
                     eprintln!("error: {error}");
@@ -2609,7 +2646,8 @@ mod tests {
         for code in [
             "OR0012", "OR0013", "OR0014", "OR0015", "OR0016", "OR0017", "OR0601", "OR0602",
             "OR0603", "OR0604", "OR0605", "OR0606", "OR0607", "OR0608", "OR0609", "OR0610",
-            "OR0611", "OR0612", "OR0613", "OR0614", "OR0615", "OR0616",
+            "OR0611", "OR0612", "OR0613", "OR0614", "OR0615", "OR0616", "OR0700", "OR0701",
+            "OR0702", "OR0703",
         ] {
             assert!(
                 explain_code(code).is_some(),
