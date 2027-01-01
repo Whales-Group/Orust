@@ -13,8 +13,8 @@ name = "orust"
 path = "src/main.rs"
 
 [dependencies]
-orust-syntax = { version = "0.1.16", path = "../orust-syntax" }
-orust-emit = { version = "0.1.16", path = "../orust-emit" }
-orust-diag = { version = "0.1.16", path = "../orust-diag" }
-orust-lower = { version = "0.1.16", path = "../orust-lower" }
-orust-runtime = { version = "0.1.16", path = "../orust-runtime" }
+orust-syntax = { version = "0.1.17", path = "../orust-syntax" }
+orust-emit = { version = "0.1.17", path = "../orust-emit" }
+orust-diag = { version = "0.1.17", path = "../orust-diag" }
+orust-lower = { version = "0.1.17", path = "../orust-lower" }
+orust-runtime = { version = "0.1.17", path = "../orust-runtime" }
