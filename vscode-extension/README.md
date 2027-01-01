@@ -26,6 +26,16 @@ launch the development host for the language definition and grammar to be
 available. After installing, open an `.or` file and check that the status bar
 shows **ORust**. The workspace association alone cannot install the grammar.
 
+The extension supplies a default PNG icon for `.or` files. File icon themes
+can override or hide language icons. If the icon is missing, select a theme
+that supports language icons in **Preferences: File Icon Theme**, then reload
+VS Code. The Marketplace listing uses the separate icon declared in the
+extension manifest.
+
+For a file icon theme with an explicit `.or` mapping, select **Preferences:
+File Icon Theme → ORust (Seti)**. This theme includes the Seti file icons and
+the ORust icon for `.or` files. Other themes may choose their own icons.
+
 ## Debugging
 
 Choose **ORust (LLDB)** in Run and Debug. The default configuration builds the active file with `orust build` and locates the executable through Cargo metadata. A launch configuration can set `buildFile`, `program`, `cwd`, `args`, `env` and `stopOnEntry`. Supplying only `program` launches an existing executable. Attach uses `pid`.

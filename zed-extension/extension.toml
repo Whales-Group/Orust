@@ -15,4 +15,8 @@ schema_path = "debug_adapter_schemas/orust-lldb.json"
 
 [debug_locators.orust-build]
 
-# The staging script adds the pinned grammar to development and release manifests.
+# Pin the generated parser to a commit available in the public repository.
+[grammars.orust]
+repository = "https://github.com/Whales-Group/Orust"
+rev = "ece638ff88265bdeb924ebba32931871b318e592"
+path = "tree-sitter-orust"

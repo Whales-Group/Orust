@@ -106,8 +106,15 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
+          targets: wasm32-wasip2
       - name: fmt
         run: cargo fmt --all -- --check
+      - name: Verify Zed extension
+        run: |
+          cargo fmt --manifest-path zed-extension/Cargo.toml -- --check
+          cargo build --manifest-path zed-extension/Cargo.toml --locked --release --target wasm32-wasip2
+          cargo test --manifest-path zed-extension/Cargo.toml --locked
+          python3 scripts/prepare-zed-extension.py --publish
       - name: clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: tests

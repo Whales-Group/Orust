@@ -1,16 +1,17 @@
 {
-  "name": "orust",
-  "displayName": "ORust",
+  "name": "orust-vscode",
+  "displayName": "ORust Language Support",
   "description": "ORust language support, language server and LLDB debugging",
-  "publisher": "whales-group",
-  "version": "0.0.2",
+  "publisher": "digitwhale",
+  "version": "0.3.4",
   "license": "MIT",
   "engines": {
     "vscode": "^1.85.0"
   },
   "categories": [
     "Programming Languages",
-    "Debuggers"
+    "Debuggers",
+    "Themes"
   ],
   "main": "./src/extension.js",
   "activationEvents": [
@@ -18,6 +19,13 @@
     "onDebugResolve:orust-lldb"
   ],
   "contributes": {
+    "iconThemes": [
+      {
+        "id": "orust-seti",
+        "label": "ORust (Seti)",
+        "path": "./icons/file-theme/orust-seti-icon-theme.json"
+      }
+    ],
     "languages": [
       {
         "id": "orust",
@@ -30,8 +38,8 @@
         ],
         "configuration": "./language-configuration.json",
         "icon": {
-          "light": "./icons/orust.svg",
-          "dark": "./icons/orust.svg"
+          "light": "./icons/orust.png",
+          "dark": "./icons/orust.png"
         }
       }
     ],
@@ -165,7 +173,7 @@
     },
     "configurationDefaults": {
       "[orust]": {
-        "editor.defaultFormatter": "whales-group.orust"
+        "editor.defaultFormatter": "digitwhale.orust-vscode"
       }
     }
   },

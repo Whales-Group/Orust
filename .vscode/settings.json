@@ -10,6 +10,6 @@
     "*.or": "orust"
   },
   "[orust]": {
-    "editor.defaultFormatter": "whales-group.orust"
+    "editor.defaultFormatter": "digitwhale.orust-vscode"
   }
 }

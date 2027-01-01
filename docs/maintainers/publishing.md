@@ -88,9 +88,10 @@ move an existing tag or overwrite a published crate version.
 
 Install a supported Node.js LTS release and create a publisher in the
 [Marketplace publisher management page](https://marketplace.visualstudio.com/manage/publishers/).
-The publisher ID must match `publisher` in `vscode-extension/package.json`.
-Confirm ownership of that ID, update the extension version, and review the
-README, license, and included files.
+The existing listing uses `digitwhale.orust-vscode`. Keep both the publisher
+and extension name in `vscode-extension/package.json` when updating it. Set
+the extension version higher than the latest published version and review
+the README, license, and included files.
 
 From the repository root
 
@@ -98,12 +99,12 @@ From the repository root
 cd vscode-extension
 npm test
 npx @vscode/vsce package
-code --install-extension orust-0.0.2.vsix
+code --install-extension orust-vscode-0.3.4.vsix
 ```
 
 Use the filename printed by the packager if the version differs. Test the
 packaged extension with a fresh `.or` file and the installed ORust tools.
-For a manual publish, authenticate with `npx @vscode/vsce login whales-group`
+For a manual publish, authenticate with `npx @vscode/vsce login digitwhale`
 using an appropriately scoped Marketplace publishing token, then run
 
 ```sh
@@ -118,30 +119,87 @@ version of `vsce publish --oidc`. Never commit tokens. See the official
 
 ## Publish to the Zed registry
 
-Zed reviews a pull request to
+Zed publishes extensions through a reviewed pull request to
 [zed-industries/extensions](https://github.com/zed-industries/extensions).
-The submission must reference a public Git repository and a pinned public
-Tree-sitter grammar revision. The development manifest currently uses a local
-grammar URL, which cannot be used in a public submission.
+The ORust language extension lives in `zed-extension/` and the optional
+icon theme lives in `zed-icon-theme/`. Submit each in its own PR.
 
-1. Publish the contents of `tree-sitter-orust/` as a public grammar repository. Include `grammar.js`, `tree-sitter.json`, `src/`, and the license. Record its full commit SHA.
-2. Create a public repository for the Zed extension. Stage the clean extension with the real URLs and SHA
+### Prepare and verify
+
+1. Commit and push the extension changes to a public branch of
+   [ORust](https://github.com/Whales-Group/Orust). The grammar in
+   `zed-extension/extension.toml` is pinned to a public commit in the same
+   repository. When changing the grammar, publish the grammar commit first
+   and then update `rev` in a subsequent commit.
+2. Check the Rust extension build from the repository root.
+
+   ```sh
+   rustup target add wasm32-wasip2
+   cargo build --manifest-path zed-extension/Cargo.toml --locked --release --target wasm32-wasip2
+   python3 scripts/prepare-zed-extension.py --publish
+   ```
+
+   The last command creates a standalone copy in `target/zed-publish`.
+   It refuses to overwrite an existing output directory. The registry can
+   use the monorepo directly, so this copy is optional.
+3. Test the exact public commit in Zed using **zed: install dev extension**
+   and its `zed-extension` directory. Install ORust first and make
+   `orust` and `orust-lsp` available on the PATH visible to Zed. Open an
+   `.or` file and check language detection, highlighting, formatting,
+   Run and Build. For debugging, install `lldb-dap` and check the generated
+   Rust in `target/rust/src/`. Test the optional icon theme separately.
+
+### Submit the language extension
+
+Fork and clone the registry, then add the public ORust repository as a
+submodule. The commands below assume the GitHub CLI and pnpm are installed.
 
 ```sh
-python3 scripts/prepare-zed-extension.py --publish \
-  --grammar-repository https://github.com/Whales-Group/tree-sitter-orust \
-  --grammar-rev FULL_40_CHARACTER_COMMIT_SHA \
-  --extension-repository https://github.com/Whales-Group/orust-zed
+gh repo fork zed-industries/extensions --clone
+cd extensions
+git switch -c add-orust
+git submodule update --init
+git submodule add https://github.com/Whales-Group/Orust.git extensions/orust
 ```
 
-3. Copy the contents of `target/zed-publish/` into that repository. Commit them to a branch, push, and test the exact commit as a Zed development extension. The staged language extension excludes icon themes. Submit `zed-icon-theme/` separately if you want an icon theme in the registry.
-4. Fork and clone `zed-industries/extensions`. Add the public extension repository as an HTTPS submodule at `extensions/orust`. Add an `orust` entry in `extensions.toml` with the matching version from `extension.toml`.
-5. Run `pnpm sort-extensions` and open a pull request containing that one extension. Zed packages it after review and merge.
+Add the following entry to `extensions.toml`. The version must match
+`zed-extension/extension.toml` at the submodule commit.
 
-The language server and LLDB adapter are discovered in the user's environment.
-Do not bundle them in the Zed extension. Review the official
+```toml
+[orust]
+submodule = "extensions/orust"
+path = "zed-extension"
+version = "0.0.2"
+```
+
+Run the registry sorter, review the changes, and submit the PR from a new
+branch in your fork. Include only this extension in the PR.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm sort-extensions
+git add .gitmodules extensions.toml extensions/orust
+git commit -m "Add ORust language extension"
+git push -u origin HEAD
+gh pr create --repo zed-industries/extensions
+```
+
+Zed packages the extension after maintainers merge the PR.
+
+### Submit the optional icon theme
+
+Use a separate registry PR with submodule `extensions/orust-icons` pointing
+to the same public ORust repository and `path = "zed-icon-theme"`. Register
+`version = "0.0.1"` under `[orust-icons]`, matching its manifest. The theme
+must be installed and selected in Zed to show the `.or` icon.
+
+The language server and LLDB are discovered in the user's environment. Do not
+bundle them in the Zed extension. See the official
 [publishing prerequisites](https://zed.dev/docs/extensions/publishing/prerequisites)
 and [submission guide](https://zed.dev/docs/extensions/publishing/publishing-guide).
+
+For later updates, bump the extension version, push the new commit, update the
+registry submodule and matching version, and open a new PR.
 
 ## Verify after publishing
 

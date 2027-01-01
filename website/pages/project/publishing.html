@@ -18,7 +18,7 @@ python3 website/check.py</code></pre>
 python3 scripts/smoke-release.py dist</code></pre>
   <p>The tagged workflow builds native archives for macOS, Linux, and Windows on x86-64 and ARM64. It publishes the archives with <code>SHA256SUMS</code>. Check each job and asset before announcing a release. Test installation outside the checkout with <code>orust doctor</code> and a new project.</p>
   <h2 id="vscode">Publish to VS Code</h2>
-  <p>Install Node.js and confirm that the Marketplace publisher matches <code>publisher</code> in <code>vscode-extension/package.json</code>. Update the extension version and review its README and included files.</p>
+  <p>Install Node.js and confirm that the extension ID matches the listing. The existing listing is <code>digitwhale.orust-vscode</code>. Set the publisher and name in <code>vscode-extension/package.json</code> accordingly, choose a version higher than the published version, and review the README and included files.</p>
   <pre data-copy><code>cd vscode-extension
 npm test
 npx @vscode/vsce package

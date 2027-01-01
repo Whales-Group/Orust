@@ -32,27 +32,32 @@ python3 scripts/prepare-zed-extension.py
 
 The preparation script creates a local Git repository for the grammar and
 pins its revision in `target/zed-dev/extension.toml`. Use **zed: install dev extension**
-and select `target/zed-dev`. If the language
+and select `target/zed-dev`. Ensure `target/debug` is on the PATH visible to Zed. If the language
 already shows **Unknown**, reinstall the dev extension after running the
 script. Zed may download its WASI SDK on the first grammar build.
 
 Rerun the script after moving the checkout or changing the grammar, then
 reload the dev extension. The generated dev manifest contains an absolute local path. The staging directory is ignored by Git.
 
-For a release, publish the grammar from `../tree-sitter-orust/` as a Git repository and prepare a manifest with its URL and commit.
+## Publishing
+
+The manifest pins the generated parser to a public commit of the ORust
+repository. Submit the `zed-extension` subdirectory to the Zed registry.
+After pushing the commit, test that exact revision in Zed as a development
+extension.
+
+To stage a standalone copy if a separate repository is preferred, run
 
 ```sh
-python3 scripts/prepare-zed-extension.py \
-  --grammar-repository https://github.com/Whales-Group/tree-sitter-orust \
-  --grammar-rev <full-commit-sha>
+python3 scripts/prepare-zed-extension.py --publish
 ```
 
-Use a real published revision. The generated parser in
-`../tree-sitter-orust/src/` is included with the grammar source. To regenerate
-it, use Tree-sitter CLI 0.27 with `tree-sitter generate --abi 14` in that
-directory. Run `tree-sitter test` for the corpus. Zed owns the
-`grammars/` directory inside the extension and creates its own Git checkout
-there during installation.
+The output is in `target/zed-publish`. See the
+[publishing instructions](../docs/maintainers/publishing.md) for the registry
+entry. When changing the grammar, commit and push it first, then update the
+pinned revision in `extension.toml`. Generate the parser with Tree-sitter CLI
+0.27 using `tree-sitter generate --abi 14`, and run `tree-sitter test` in
+`tree-sitter-orust`. Zed owns its generated `grammars/` directory.
 
 ## Running and debugging
 
@@ -62,6 +67,5 @@ For an explicit launch, see `examples/debug.json`. Copy it to your project's `.z
 
 LLDB sees the generated Rust in `target/rust/src/`. Set breakpoints in those `.rs` files. Source-level `.or` breakpoints and stepping need compiler source maps and DAP translation, which remain pending. Generated files are overwritten on build.
 
-The extension also includes **ORust Icons** and **ORust Icons Light**. Select
-one with **icon theme selector: toggle** to show the ORust file icon. Zed
-applies one icon theme at a time, so selecting it replaces the active icon theme.
+The optional [ORust Icons](../zed-icon-theme/README.md) theme is a separate
+extension. Select it with **icon theme selector: toggle** after installing it.
