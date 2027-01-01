@@ -22,12 +22,14 @@ fn write_generated_project_kind(
     program: &orust_syntax::Program,
     library: bool,
     include_comments: bool,
+    source: &std::path::Path,
 ) -> Result<(PathBuf, orust_emit::GeneratedRust), String> {
     write_generated_project_kind_at(
         program,
         library,
         include_comments,
         PathBuf::from("target/rust"),
+        source,
     )
 }
 
@@ -36,6 +38,7 @@ fn write_generated_project_kind_at(
     library: bool,
     include_comments: bool,
     project: PathBuf,
+    source: &std::path::Path,
 ) -> Result<(PathBuf, orust_emit::GeneratedRust), String> {
     fs::create_dir_all(project.join("src")).map_err(|error| error.to_string())?;
     let (runtime_dependency, _) = runtime_dependency_manifest();
@@ -56,9 +59,7 @@ fn write_generated_project_kind_at(
     if stale_target.exists() {
         fs::remove_file(stale_target).map_err(|error| error.to_string())?;
     }
-    if PathBuf::from("Cargo.lock").exists() {
-        fs::copy("Cargo.lock", project.join("Cargo.lock")).map_err(|error| error.to_string())?;
-    };
+    seed_generated_lock(source, &project)?;
     let generated = if include_comments {
         let code = orust_emit::emit_with_comments(program);
         let mut generated = orust_emit::emit_with_spans(program);
@@ -73,6 +74,25 @@ fn write_generated_project_kind_at(
     )
     .map_err(|error| error.to_string())?;
     Ok((project, generated))
+}
+
+// Generated projects are independent Cargo workspaces. Prefer the source
+// project's lockfile so offline builds retain its resolved dependency versions,
+// even when the CLI is invoked from a different working directory.
+fn seed_generated_lock(source: &std::path::Path, project: &std::path::Path) -> Result<(), String> {
+    let lockfile = fs::canonicalize(source).ok().and_then(|source| {
+        source
+            .ancestors()
+            .map(|ancestor| ancestor.join("Cargo.lock"))
+            .find(|candidate| candidate.is_file())
+    });
+    if let Some(lockfile) = lockfile {
+        let generated_lock = project.join("Cargo.lock");
+        if fs::canonicalize(&generated_lock).ok().as_ref() != Some(&lockfile) {
+            fs::copy(lockfile, generated_lock).map_err(|error| error.to_string())?;
+        }
+    }
+    Ok(())
 }
 
 fn report_lints(program: &orust_syntax::Program) {
@@ -360,17 +380,7 @@ fn compile_doc_example(
     // The example is a separate Cargo workspace. Seed its lockfile from the
     // source project so offline resolution retains the versions already tested
     // by the project, including versions no longer selected by a fresh solve.
-    let generated_lock = project.join("Cargo.lock");
-    if let Some(lockfile) = fs::canonicalize(source_path).ok().and_then(|source| {
-        source
-            .ancestors()
-            .map(|ancestor| ancestor.join("Cargo.lock"))
-            .find(|candidate| candidate.is_file())
-    }) {
-        fs::copy(lockfile, &generated_lock).map_err(|error| error.to_string())?;
-    } else if generated_lock.exists() {
-        fs::remove_file(generated_lock).map_err(|error| error.to_string())?;
-    }
+    seed_generated_lock(std::path::Path::new(source_path), &project)?;
     write_generated_file(&project.join("src/main.rs"), orust_emit::emit(program))?;
 
     let mut cargo = Command::new("cargo");
@@ -1562,7 +1572,7 @@ fn lint_path(path: &str, features: Option<&str>, offline: bool) -> ExitCode {
     let generated = if is_project {
         write_generated_project_tree_at(source_path, false, false, lint_project.clone())
     } else {
-        write_generated_project_kind_at(&program, false, false, lint_project.clone())
+        write_generated_project_kind_at(&program, false, false, lint_project.clone(), source_path)
     };
     let result = match generated {
         Ok((project, generated)) => {
@@ -1769,7 +1779,9 @@ fn write_generated_project_tree_at(
     };
     let manifest = format!("[workspace]{workspace_dependency_section}\n\n[package]\nname = \"{package_name}\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n{target_section}{feature_section}[dependencies]\n{runtime_dependency}{dependencies}{dev_dependency_section}{build_dependency_section}{target_dependency_section}{patch_section}");
     write_generated_file(&project.join("Cargo.toml"), manifest)?;
-    if let Some(runtime_path) = runtime_path {
+    if source_root.join("Cargo.lock").is_file() {
+        seed_generated_lock(&source_root, &project)?;
+    } else if let Some(runtime_path) = runtime_path {
         let workspace_root = runtime_path.parent().and_then(|path| path.parent());
         if let Some(workspace_root) = workspace_root {
             let lock = workspace_root.join("Cargo.lock");
@@ -2421,7 +2433,7 @@ fn main() -> ExitCode {
                 let generated = if is_project {
                     write_generated_project_tree(source_path_ref, true, false)
                 } else {
-                    write_generated_project_kind(&program, true, false)
+                    write_generated_project_kind(&program, true, false, source_path_ref)
                 };
                 match generated {
                     Ok((project, _)) => {
@@ -2615,7 +2627,12 @@ fn main() -> ExitCode {
             if command == "check" && report_semantic_diagnostics(&program, &path) {
                 return ExitCode::FAILURE;
             }
-            match write_generated_project_kind(&program, library, include_comments) {
+            match write_generated_project_kind(
+                &program,
+                library,
+                include_comments,
+                std::path::Path::new(&path),
+            ) {
                 Err(error) => {
                     eprintln!("error: {error}");
                     ExitCode::FAILURE
@@ -2683,9 +2700,28 @@ mod tests {
     use super::{
         author_lines, cargo_package_name, cargo_patch_sections, cargo_section_lines,
         cargo_target_dependency_sections, collect_project_files, explain_code, exported_item_names,
-        render_doc_site, starter_manifest, todo_lines,
+        render_doc_site, seed_generated_lock, starter_manifest, todo_lines,
     };
     use std::{collections::HashMap, path::PathBuf};
+
+    #[test]
+    fn generated_lock_comes_from_the_source_project() {
+        let unique = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = std::env::temp_dir().join(format!("orust-lock-test-{unique}"));
+        let source = root.join("source/src/main.or");
+        let generated = root.join("generated");
+        std::fs::create_dir_all(source.parent().unwrap()).unwrap();
+        std::fs::create_dir_all(&generated).unwrap();
+        std::fs::write(&source, "void main() {}").unwrap();
+        std::fs::write(root.join("source/Cargo.lock"), "source lock").unwrap();
+        seed_generated_lock(&source, &generated).unwrap();
+        let lock = std::fs::read_to_string(generated.join("Cargo.lock")).unwrap();
+        std::fs::remove_dir_all(root).unwrap();
+        assert_eq!(lock, "source lock");
+    }
 
     #[test]
     fn project_scan_ignores_build_and_dependency_directories() {

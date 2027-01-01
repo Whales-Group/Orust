@@ -5,7 +5,7 @@
   <p>Developed by Digitwhale Innovations Limited.</p>
   <p>ORust brings the classes, interfaces, and patterns developers know from their favorite languages to the Rust ecosystem. Write <code>.or</code> files, generate Rust, and build with Cargo.</p>
   <p>
-    <a href="https://github.com/Whales-Group/Orust/actions/workflows/ci.yml"><img src="https://github.com/Whales-Group/Orust/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+    <a href="https://github.com/Whales-Group/Orust/actions/workflows/release.yml"><img src="https://github.com/Whales-Group/Orust/actions/workflows/release.yml/badge.svg" alt="CI status"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-copper" alt="MIT license"></a>
     <a href="https://github.com/Whales-Group/Orust/releases"><img src="https://img.shields.io/github/v/release/Whales-Group/Orust?label=release" alt="Latest release"></a>
   </p>

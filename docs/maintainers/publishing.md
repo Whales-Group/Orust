@@ -78,7 +78,7 @@ $env:Path = "$HOME\.orust\bin;$env:Path"
 2. Update the shared workspace version with `scripts/release.sh patch` or an explicit version.
 3. Commit the intended changes. Publish the runtime crate to crates.io when required for users who build without a bundled runtime. Check with `cargo publish -p orust-runtime --dry-run` first.
 4. Create and push an annotated `vX.Y.Z` tag matching the workspace version.
-5. Watch the **Orust CI and Release** workflow. It verifies the workspace, builds and smoke-tests each platform archive, generates `SHA256SUMS`, and creates a GitHub release.
+5. Watch the **Releases** workflow. It verifies the workspace, builds and smoke-tests each platform archive, generates `SHA256SUMS`, and creates a GitHub release.
 
 The workflow requires GitHub Actions runners for each target and permission to
 write releases. Review the release assets before announcing a version. Do not

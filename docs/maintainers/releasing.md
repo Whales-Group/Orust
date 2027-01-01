@@ -6,12 +6,11 @@ release checks and recovery process.
 
 ## Automated release
 
-In GitHub, open **Actions → Prepare and publish release → Run workflow**.
+In GitHub, open **Actions → Releases → Run workflow**.
 Select `main` and choose a patch, minor, or major increment. The workflow
 updates the workspace and local crate versions, refreshes `Cargo.lock`, runs
 formatting and workspace tests, then commits and tags the release. It pushes
-the commit and tag together and calls the CI release workflow to build and
-publish the platform archives.
+the commit and tag together, then builds and publishes the platform archives.
 
 The workflow needs permission to push to `main` and create tags. Branch
 protection may prevent the push. In that case, prepare the version change in
@@ -61,7 +60,9 @@ and that the assets match the tag before announcing the release.
 ## Changes without a release
 
 Ordinary commits to `main` leave existing release tags and archives unchanged.
-The documentation workflow can deploy changes to GitHub Pages independently.
+The Documentation website workflow can deploy changes to GitHub Pages independently.
+The Releases workflow also runs verification on pull requests and runs scheduled
+benchmarks. A tag push builds and publishes a release without incrementing the version.
 Editor extension versions are managed separately in their own manifests.
 
 ## Failed releases

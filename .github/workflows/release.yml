@@ -1,6 +1,12 @@
-name: Prepare and publish release
+name: Releases
 
 on:
+  push:
+    tags:
+      - "v*"
+  pull_request:
+  schedule:
+    - cron: "17 2 * * *"
   workflow_dispatch:
     inputs:
       bump:
@@ -14,16 +20,21 @@ on:
           - major
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: orust-release
+  group: orust-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
 
 jobs:
   prepare:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     outputs:
       tag: ${{ steps.release.outputs.tag }}
     steps:
@@ -68,10 +79,161 @@ jobs:
           git tag -a "$TAG" -m "ORust $TAG"
           git push --atomic origin HEAD:refs/heads/main "refs/tags/$TAG"
 
-  publish:
+  verify:
     needs: prepare
-    uses: ./.github/workflows/ci.yml
-    with:
-      release_tag: ${{ needs.prepare.outputs.tag }}
+    if: ${{ !cancelled() && (needs.prepare.result == 'success' || (needs.prepare.result == 'skipped' && github.event_name != 'workflow_dispatch')) }}
+    outputs:
+      release_tag: ${{ steps.release_ref.outputs.tag }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Identify release tag
+        id: release_ref
+        env:
+          PREPARED_TAG: ${{ needs.prepare.outputs.tag }}
+          REF: ${{ github.ref }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          tag="$PREPARED_TAG"
+          if [ -z "$tag" ] && [[ "$REF" == refs/tags/v* ]]; then
+            tag="$REF_NAME"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.tag || github.ref }}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: fmt
+        run: cargo fmt --all -- --check
+      - name: clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: tests
+        run: cargo test --workspace --locked
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build editor tools
+        run: cargo build --locked -p orust-cli -p orust-lsp
+      - name: VS Code extension tests
+        working-directory: vscode-extension
+        env:
+          ORUST_TEST_CLI: ${{ github.workspace }}/target/debug/orust
+          ORUST_TEST_LSP: ${{ github.workspace }}/target/debug/orust-lsp
+        run: npm test
+      - name: Website interaction tests
+        run: node --test website/tests/*.test.js
+      - name: Compile documentation examples
+        run: python3 website/check-examples.py
+      - name: Release tooling tests
+        run: python3 -m unittest discover -s scripts/tests
+
+  benchmarks:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+      - name: benchmarks
+        run: cargo bench --workspace
+
+  release-binaries:
+    if: ${{ !cancelled() && needs.verify.result == 'success' && needs.verify.outputs.release_tag != '' }}
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-latest
+            target: aarch64-apple-darwin
+            asset: macos-aarch64
+          - runner: macos-15-intel
+            target: x86_64-apple-darwin
+            asset: macos-x86_64
+          - runner: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            asset: linux-x86_64
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            asset: linux-aarch64
+          - runner: windows-2022
+            target: x86_64-pc-windows-msvc
+            asset: windows-x86_64
+          - runner: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            asset: windows-aarch64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify.outputs.release_tag }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Verify release tag matches workspace version
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ needs.verify.outputs.release_tag }}
+        run: |
+          expected="${RELEASE_TAG#v}"
+          actual="$(cargo pkgid -p orust-cli | sed -E 's/.*[@#]//')"
+          runtime_actual="$(cargo pkgid -p orust-runtime | sed -E 's/.*[@#]//')"
+          printf 'expected=%s cli=%s runtime=%s\n' "${expected}" "${actual}" "${runtime_actual}"
+          test "${actual}" = "${expected}"
+          test "${runtime_actual}" = "${expected}"
+      - name: Build and package release
+        run: python scripts/build-release.py --target ${{ matrix.target }} --no-install
+      - name: Smoke-test packaged tools
+        shell: bash
+        run: python scripts/smoke-release.py dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orust-package-${{ matrix.asset }}
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+          if-no-files-found: error
+
+  release-checksums:
+    if: ${{ !cancelled() && needs.verify.result == 'success' && needs.release-binaries.result == 'success' && needs.verify.outputs.release_tag != '' }}
+    needs: [verify, release-binaries]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: orust-package-*
+          path: release-assets
+          merge-multiple: true
+      - name: Generate release checksums
+        working-directory: release-assets
+        run: sha256sum *.tar.gz *.zip > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orust-release-checksums
+          path: release-assets/SHA256SUMS
+
+  github-release:
+    if: ${{ !cancelled() && needs.verify.result == 'success' && needs.release-binaries.result == 'success' && needs.release-checksums.result == 'success' && needs.verify.outputs.release_tag != '' }}
+    needs: [verify, release-binaries, release-checksums]
     permissions:
       contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: orust-package-*
+          path: release-assets
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: orust-release-checksums
+          path: release-assets
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.verify.outputs.release_tag }}
+          generate_release_notes: true
+          files: release-assets/**/*
