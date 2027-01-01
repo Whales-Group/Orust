@@ -66,6 +66,8 @@ jobs:
           fi
           cargo fmt --all -- --check
           cargo test --workspace --locked
+          cargo build --locked -p orust-cli
+          python3 website/check-examples.py
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - name: Commit and push version and tag
         env:

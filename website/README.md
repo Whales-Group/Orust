@@ -26,14 +26,16 @@ as `data-orust-deps="serde_json@1"`. Keep fragments unmarked. Build the CLI
 and run the example checks from the repository root
 
 ```sh
-cargo build --locked -p orust-cli
+cargo build --locked --workspace
 python3 website/check-examples.py
 ```
 
 The checker uses a temporary Cargo project to run each example with
-`orust check --offline` or `orust test --offline` against the local runtime. Dependencies must already
-be cached. Pass `--cli path/to/orust` to select another CLI binary. CI runs
-these checks alongside the site link checks.
+`orust check --offline` or `orust test --offline` against the local runtime.
+The temporary project starts with the repository lockfile. Dependencies must
+already be cached, including any extra crates declared by marked examples.
+Pass `--cli path/to/orust` to select another CLI binary. CI runs these checks
+alongside the site link checks and before tagging a release.
 
 ## Deploy
 

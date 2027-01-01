@@ -60,9 +60,10 @@ def main():
         project = Path(directory).resolve()
         (project / "src").mkdir()
         generated = project / "target/rust"
-        generated.mkdir(parents=True)
-        shutil.copy2(ROOT / "Cargo.lock", generated / "Cargo.lock")
-        env = dict(os.environ, CARGO_TARGET_DIR=str(ROOT / "target"))
+        # The CLI seeds the generated workspace from the source project's
+        # lockfile. Seed that project before invoking the CLI for each example.
+        shutil.copy2(ROOT / "Cargo.lock", project / "Cargo.lock")
+        env = dict(os.environ, CARGO_TARGET_DIR=os.environ.get("CARGO_TARGET_DIR", str(ROOT / "target")))
         for page, index, example in examples:
             deps = [
                 "orust-runtime = { path = " + json.dumps(str(ROOT / "crates/orust-runtime")) + " }"
