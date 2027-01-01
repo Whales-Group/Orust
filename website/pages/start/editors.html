@@ -1,0 +1,48 @@
+<div class="article">
+  <p class="kicker">Getting started</p><h1>Editor setup</h1>
+  <p class="lead">Configure language detection, formatting, file icons, and debugging in VS Code or Zed.</p>
+  <h2 id="tools">Install the tools</h2>
+  <p>Complete the <a href="{{base}}start/">installation guide</a> first. Both editors need the <code>orust-lsp</code> executable for language services. The CLI provides build, check, and run commands.</p>
+  <pre data-copy><code>orust --version
+orust doctor</code></pre>
+  <p>Restart the editor after changing PATH. A GUI application may inherit a different PATH from your terminal.</p>
+  <h2 id="vscode">Visual Studio Code</h2>
+  <ol>
+    <li>Install the <a href="{{repo}}/tree/main/vscode-extension">VS Code extension</a> from a packaged VSIX or launch the development host.</li>
+    <li>Open an <code>.or</code> file. Check the language selector for <strong>ORust</strong>.</li>
+    <li>Use <strong>Format Document</strong> to run the shared formatter. Enable format on save in settings if desired.</li>
+  </ol>
+  <pre data-copy><code>code --install-extension path/to/orust.vsix</code></pre>
+  <pre data-copy><code>{
+  "[orust]": {
+    "editor.defaultFormatter": "whales-group.orust",
+    "editor.formatOnSave": true
+  }
+}</code></pre>
+  <p>If the editor cannot locate the tools, set <code>orust.cliPath</code> and <code>orust.lspPath</code> to absolute executable paths. The extension contributes an icon for <code>.or</code> files. If a file icon theme overrides it, try another theme and confirm that the language is recognized.</p>
+  <h2 id="zed">Zed</h2>
+  <p>To install the development extension from a checkout, build the tools and prepare the grammar.</p>
+  <pre data-copy><code>cargo build -p orust-cli -p orust-lsp --locked
+rustup target add wasm32-wasip2
+python3 scripts/prepare-zed-extension.py</code></pre>
+  <ol>
+    <li>Put the built <code>orust</code> and <code>orust-lsp</code> executables on the PATH visible to Zed.</li>
+    <li>Run <strong>zed: install dev extension</strong> and select <code>target/zed-dev</code>.</li>
+    <li>Open an <code>.or</code> file and check the language indicator. Select <strong>ORust Icons</strong> or <strong>ORust Icons Light</strong> with the icon theme selector if you want the ORust file icons.</li>
+  </ol>
+  <p>To use the language server for formatting, set the language formatter in Zed settings.</p>
+  <pre data-copy><code>{
+  "languages": {
+    "ORust": {
+      "formatter": "language_server",
+      "format_on_save": "on"
+    }
+  }
+}</code></pre>
+  <p>Rerun the preparation script after moving the checkout or changing the grammar, then reinstall the dev extension. See the <a href="{{repo}}/blob/main/zed-extension/README.md">Zed guide</a> for release preparation.</p>
+  <h2 id="debugging">Debug generated Rust</h2>
+  <p>Both integrations use <code>lldb-dap</code>. Install it and make it visible on PATH. On macOS, the integrations can also locate it through Xcode. In VS Code, choose <strong>ORust (LLDB)</strong> in Run and Debug. In Zed, use the debug configuration in the <a href="{{repo}}/blob/main/zed-extension/examples/debug.json">extension example</a>.</p>
+  <p>Build first, then set breakpoints in <code>target/rust/src/</code>. Source-level breakpoints and stepping in <code>.or</code> files require source-map and debug-adapter support that is still pending. Generated files can be replaced on the next build.</p>
+  <h2 id="problems">If the editor shows Unknown</h2>
+  <p>Check the file suffix, extension installation, and language server path. For Zed, reinstall the prepared development extension if the grammar revision changed. The <a href="{{base}}troubleshooting/">troubleshooting guide</a> covers common failures.</p>
+</div>

@@ -1,0 +1,82 @@
+<section class="home-hero">
+  <div class="hero-copy">
+    <p class="kicker">The ORust language</p>
+    <h1>Object-oriented development for <span>Rust.</span></h1>
+    <p class="hero-lead">Write with the classes, interfaces, and patterns you know from your favorite languages. ORust compiles your code to Rust and builds it with Cargo.</p>
+    <div class="actions">
+      <a class="button primary" href="{{base}}start/">Install ORust <span aria-hidden="true">→</span></a>
+      <a class="button secondary" href="{{base}}docs/">Explore the docs</a>
+    </div>
+    <p class="hero-credit">Developed by Digitwhale Innovations Limited</p>
+  </div>
+  <div class="code-window home-example">
+    <div class="example-tabs" role="tablist" aria-label="Code example">
+      <button id="tab-orust" role="tab" aria-selected="true" aria-controls="panel-orust" type="button">ORust</button>
+      <button id="tab-rust" role="tab" aria-selected="false" aria-controls="panel-rust" tabindex="-1" type="button">Generated Rust</button>
+    </div>
+    <div id="panel-orust" class="example-panel" role="tabpanel" aria-labelledby="tab-orust">
+      <div class="code-title"><span>src/main.or</span><button class="copy-code" type="button">Copy</button></div>
+      <pre><code><span class="code-line"><span class="keyword">class</span> Counter {</span>
+<span class="code-line">  <span class="keyword">int</span> value = <span class="literal">0</span>;</span>
+<span class="code-line"></span>
+<span class="code-line">  <span class="keyword">void</span> increment() {</span>
+<span class="code-line">    value = value + <span class="literal">1</span>;</span>
+<span class="code-line">  }</span>
+<span class="code-line">}</span>
+<span class="code-line"></span>
+<span class="code-line"><span class="keyword">void</span> main() {</span>
+<span class="code-line">  <span class="keyword">var</span> counter = <span class="keyword">new</span> Counter();</span>
+<span class="code-line">  counter.increment();</span>
+<span class="code-line">  print(counter.value);</span>
+<span class="code-line">}</span></code></pre>
+    </div>
+    <div id="panel-rust" class="example-panel" role="tabpanel" aria-labelledby="tab-rust" hidden>
+      <div class="code-title"><span>main.rs · rustfmt output</span><button class="copy-code" type="button">Copy</button></div>
+      <pre><code><span class="code-line">#[derive(Debug)]</span>
+<span class="code-line"><span class="keyword">struct</span> Counter {</span>
+<span class="code-line">    value: i64,</span>
+<span class="code-line">}</span>
+<span class="code-line"><span class="keyword">impl</span> Counter {</span>
+<span class="code-line">    <span class="keyword">fn</span> <span class="keyword">new</span>() -&gt; <span class="keyword">Self</span> {</span>
+<span class="code-line">        <span class="keyword">Self</span> { value: <span class="literal">0</span> }</span>
+<span class="code-line">    }</span>
+<span class="code-line">    <span class="keyword">fn</span> increment(&amp;<span class="keyword">mut</span> <span class="keyword">self</span>) -&gt; () {</span>
+<span class="code-line">        <span class="keyword">self</span>.value = <span class="keyword">self</span>.value + <span class="literal">1</span>;</span>
+<span class="code-line">    }</span>
+<span class="code-line">}</span>
+<span class="code-line"><span class="keyword">fn</span> main() -&gt; () {</span>
+<span class="code-line">    orust_runtime::install_panic_hook();</span>
+<span class="code-line">    <span class="keyword">let</span> <span class="keyword">mut</span> counter = Counter::<span class="keyword">new</span>();</span>
+<span class="code-line">    counter.increment();</span>
+<span class="code-line">    println!(<span class="literal">&quot;{}&quot;</span>, counter.value);</span>
+<span class="code-line">}</span></code></pre>
+    </div>
+    <div class="example-caption">The same counter, from ORust to Rust.</div>
+  </div>
+</section>
+<section class="home-section">
+  <div class="section-intro">
+    <p class="kicker">Language</p>
+    <h2>Familiar patterns, Rust foundations</h2>
+    <p>ORust brings object-oriented structure to Rust development while keeping ownership and the Cargo ecosystem in view.</p>
+  </div>
+  <div class="path-grid">
+    <a class="path-card" href="{{base}}language/"><span class="card-number">01</span><h3>Classes and interfaces</h3><p>Organize state and behavior with classes, constructors, and interfaces.</p><span class="card-link">Explore the language →</span></a>
+    <a class="path-card" href="{{base}}ownership/"><span class="card-number">02</span><h3>Ownership and borrowing</h3><p>Use explicit moves, borrows, and copies backed by Rust's ownership checks.</p><span class="card-link">Read about ownership →</span></a>
+    <a class="path-card" href="{{base}}interop/"><span class="card-number">03</span><h3>Rust interoperability</h3><p>Use Cargo crates and Rust blocks alongside your ORust source.</p><span class="card-link">Explore interoperability →</span></a>
+  </div>
+</section>
+<section class="home-section home-start">
+  <div class="section-intro">
+    <p class="kicker">Getting started</p>
+    <h2>From installation to your first run</h2>
+    <p>Install the toolchain, create a project, and run it with Cargo.</p>
+  </div>
+  <div class="start-row">
+    <pre data-copy><code>orust new hello-orust
+cd hello-orust
+orust run</code></pre>
+    <a class="button secondary" href="{{base}}start/">Read the installation guide <span aria-hidden="true">→</span></a>
+  </div>
+</section>
+<script defer src="{{base}}assets/home.js"></script>

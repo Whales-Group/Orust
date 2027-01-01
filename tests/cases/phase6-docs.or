@@ -11,5 +11,5 @@
 /// print(1);
 /// ```
 export void invoice(int amount) {
-    print(amount);
+  print(amount);
 }

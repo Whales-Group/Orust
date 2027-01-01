@@ -1,0 +1,15 @@
+/// A bank account whose balance is stored in integer cents.
+export class Account {
+  int id;
+  String owner;
+  int balanceCents;
+
+  Account(this.id, this.owner, this.balanceCents);
+
+  bool canWithdraw(int amountCents) {
+    if (amountCents <= 0) {
+      return false;
+    }
+    return amountCents <= balanceCents;
+  }
+}

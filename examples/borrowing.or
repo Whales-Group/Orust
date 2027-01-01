@@ -1,15 +1,24 @@
+//! A ledger retains ownership while another function reads its balance.
+
 class Ledger {
+  /// Balance in whole units.
   int balance = 0;
 
+  /// Add an amount to the current balance.
+  /// @param amount The number of units to add.
   void deposit(int amount) {
     balance = balance + amount;
   }
 
+  /// Return the current balance without changing the ledger.
+  /// @returns The balance in whole units.
   int total() {
     return balance;
   }
 }
 
+/// Read the ledger without moving it out of the caller.
+/// @param ledger The ledger to inspect.
 void inspect(lend Ledger ledger) {
   print(ledger.total());
 }
@@ -18,6 +27,7 @@ void main() {
   var ledger = new Ledger();
   ledger.deposit(10);
   ledger.deposit(25);
+  // The borrow ends after inspect returns, so the ledger remains usable.
   inspect(lend ledger);
   print(ledger.total());
 }

@@ -1,3 +1,31 @@
+import 'models/account.or' show Account;
+import 'models/bank.or' show Bank;
+import 'models/transaction.or' show Transaction;
+import 'reports.or' show printReport;
+
+rust use chrono::Utc;
+
 void main() {
-  print("Todo server");
+  var bank = new Bank(
+    "Harbor Community Bank",
+    [
+      new Account(101, "Maya Chen", 125000),
+      new Account(102, "Jonah Reed", 83000),
+      new Account(103, "Amina Patel", 242500)
+    ],
+    [
+      new Transaction(5001, 101, "deposit", 150000, "Opening deposit"),
+      new Transaction(5002, 101, "withdrawal", 25000, "Rent"),
+      new Transaction(5003, 102, "deposit", 83000, "Payday"),
+      new Transaction(5004, 103, "deposit", 250000, "Opening deposit"),
+      new Transaction(5005, 103, "withdrawal", 7500, "Card purchase")
+    ]
+  );
+
+  printReport(lend bank);
+
+  rust {
+    let now = Utc::now();
+    println!("Report generated at: {}", now.format("%Y-%m-%d %H:%M:%S UTC"));
+  }
 }

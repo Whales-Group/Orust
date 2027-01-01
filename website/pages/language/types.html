@@ -1,0 +1,38 @@
+<div class="article">
+  <p class="kicker">Language guide</p><h1>Types and patterns</h1>
+  <p class="lead">Choose between aliases, distinct types, records, and interfaces to describe your data.</p>
+  <h2 id="aliases">Aliases and newtypes</h2>
+  <p>A type alias gives an existing type another name. A newtype creates a distinct type, useful when two values share a representation but should not be interchangeable.</p>
+  <pre data-copy data-orust-check><code>typedef UserId = int;
+type OrderId(int);
+
+void main() {
+  var id = new OrderId(5);
+  print(id.value);
+}</code></pre>
+  <p>ORust's <code>int</code> maps to Rust's <code>i64</code> and <code>double</code> maps to <code>f64</code>. Explicit Rust types such as <code>u32</code> retain their width.</p>
+  <h2 id="records">Records</h2>
+  <p>Records group related fields into a value. Named record shapes are deduplicated in generated Rust using their ordered field names and types.</p>
+  <pre data-copy><code>({int x, String label}) point = (x: 1, label: "one");
+print(point.label);</code></pre>
+  <h2 id="interfaces">Interfaces</h2>
+  <p>Interfaces map to Rust traits. Use <code>extends</code> for a supertrait and <code>implements</code> on a class to provide the implementation. Generic bounds retain Rust's static dispatch.</p>
+  <pre data-copy><code>interface Animal {
+  void speak();
+}
+
+class Dog implements Animal {
+  void speak() { print("woof"); }
+}</code></pre>
+  <h2 id="patterns">Pattern matching</h2>
+  <p><code>switch</code> lowers to a Rust match. Patterns can include ranges, alternatives, and guards. Rust checks exhaustiveness and reports unreachable patterns.</p>
+  <pre data-copy><code>switch (value) {
+  case 1..=5: { print("small"); }
+  case 6 | 7 when value &gt; 0: { print("positive"); }
+  default: { print("other"); }
+}</code></pre>
+  <p>For a refutable binding, use an <code>else</code> branch that exits the current control flow. See the <a href="{{repo}}/blob/main/docs/language/patterns.md">pattern guide</a> for examples.</p>
+  <h2 id="strings">Strings and collections</h2>
+  <p>String <code>length</code> counts UTF-8 bytes, while <code>charCount()</code> counts Unicode scalar values. A <code>for</code> loop borrows its collection by default. Use <code>consume()</code> when the loop should take ownership of its elements.</p>
+  <p><a href="{{repo}}/blob/main/docs/language/strings.md">String methods</a> · <a href="{{repo}}/blob/main/docs/language/iterators.md">Iterator methods</a> · <a href="{{repo}}/blob/main/docs/language/numbers.md">Numeric operations</a></p>
+</div>

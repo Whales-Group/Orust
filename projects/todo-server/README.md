@@ -1,10 +1,11 @@
-# Todo Server
+# Bank Ledger
 
-An ORust project scaffold for a todo server.
+A small ORust bank-ledger example, split into account, transaction, bank, and
+report modules. It prints sample account balances and transaction history.
 
-Run `orust run` from this directory to build and start the current entry point.
-The ORust CLI generates the Rust build files under `target/rust` and selects the
-runtime automatically.
+Amounts are represented as integer cents. The account model includes a
+withdrawal eligibility check, and the report includes a UTC timestamp produced
+with the Rust `chrono` crate through ORust's Rust interop.
 
-The entry point currently prints a startup message. HTTP routes and todo storage
-have not been implemented yet.
+Run `orust run` from this directory. The CLI generates Rust under
+`target/rust`; Cargo resolves `chrono` and builds the application.

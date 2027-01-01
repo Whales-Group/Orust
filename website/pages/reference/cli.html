@@ -1,0 +1,46 @@
+<div class="article">
+  <p class="kicker">Reference</p><h1>CLI reference</h1>
+  <p class="lead">Create projects, compile source, manage dependencies, and inspect the toolchain from the terminal.</p>
+  <h2 id="context">Project context</h2>
+  <p>Run project commands from the directory containing <code>Cargo.toml</code>. An application normally starts at <code>src/main.or</code> and a library at <code>src/lib.or</code>. You can also pass a source file explicitly. The CLI writes generated Cargo source under <code>target/rust/</code>.</p>
+  <pre data-copy><code>orust --version
+orust --help
+orust doctor</code></pre>
+  <h2 id="create">Create a project</h2>
+  <div class="table-wrap"><table><thead><tr><th>Command</th><th>Purpose</th></tr></thead><tbody>
+    <tr><td><code>orust new my-app</code></td><td>Create an application.</td></tr>
+    <tr><td><code>orust new my-lib --lib</code></td><td>Create a library with a library entry point.</td></tr>
+    <tr><td><code>orust new my-workspace --workspace</code></td><td>Create a project with a Cargo workspace declaration.</td></tr>
+  </tbody></table></div>
+  <h2 id="build">Build and run</h2>
+  <div class="table-wrap"><table><thead><tr><th>Command</th><th>Purpose</th></tr></thead><tbody>
+    <tr><td><code>orust run</code></td><td>Generate Rust, compile, and run the application.</td></tr>
+    <tr><td><code>orust build</code></td><td>Compile without running the application.</td></tr>
+    <tr><td><code>orust build --lib src/lib.or</code></td><td>Generate and build a library target.</td></tr>
+    <tr><td><code>orust check</code></td><td>Check the project with Cargo.</td></tr>
+    <tr><td><code>orust test</code></td><td>Run generated tests.</td></tr>
+    <tr><td><code>orust test src/main.or --doc</code></td><td>Compile and run documentation examples.</td></tr>
+    <tr><td><code>orust lint src/main.or</code></td><td>Inspect source lints and compilation diagnostics.</td></tr>
+  </tbody></table></div>
+  <p>Build, check, run, test, and lint accept <code>--features feature_a,feature_b</code> and <code>--offline</code>. Offline builds require dependencies to be cached. Use <code>--verbose</code> where supported for additional output.</p>
+  <h2 id="source">Inspect and format source</h2>
+  <pre data-copy><code>orust format src/main.or
+orust format src/main.or --dry-run
+orust emit src/main.or --no-comments
+orust eject src/main.or --out target/ejected</code></pre>
+  <p>Formatting normally rewrites the file. <code>--dry-run</code> reports whether formatting would change it without writing. <code>emit</code> prints Rust and includes comments by default. <code>eject</code> writes a separate Cargo project for inspection.</p>
+  <h2 id="dependencies">Dependencies</h2>
+  <pre data-copy><code>orust add serde_json@1
+orust fetch
+orust update</code></pre>
+  <p><code>add</code> updates the project manifest. Fetch and update delegate dependency work to Cargo. Use <code>--offline</code> when the required crates are cached and <code>--locked</code> when the lockfile must remain unchanged.</p>
+  <h2 id="docs">Documentation and diagnostics</h2>
+  <pre data-copy><code>orust explain OR0005
+orust explain E0382
+orust doc src/main.or &gt; docs.html
+orust doc src/main.or --rustdoc
+orust todo src/main.or --format markdown
+orust authors src/main.or --format json</code></pre>
+  <p><code>doc</code> renders source documentation. With <code>--rustdoc</code> it generates Rust documentation through Cargo. The <code>todo</code> and <code>authors</code> commands accept <code>table</code>, <code>json</code>, or <code>markdown</code> output. Their <code>--deny</code> option returns a failure status when results are present.</p>
+  <p>See <a href="{{base}}diagnostics/">Diagnostics</a> for how to investigate errors and <a href="{{base}}testing/">Testing</a> for test workflows.</p>
+</div>

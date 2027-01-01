@@ -1,0 +1,68 @@
+<div class="article">
+  <p class="kicker">Language guide</p><h1>Classes and interfaces</h1>
+  <p class="lead">Model values with fields and methods, define construction rules, and share behavior through interfaces.</p>
+  <h2 id="fields">Fields and methods</h2>
+  <p>A class groups state and behavior. Methods can access fields by name. A field initializer supplies a default value when the class is constructed without an explicit constructor.</p>
+  <pre data-copy data-orust-check><code>class Counter {
+  int value = 0;
+
+  void increment() {
+    value = value + 1;
+  }
+
+  int current() {
+    return value;
+  }
+}
+
+void main() {
+  var counter = new Counter();
+  counter.increment();
+  print(counter.current());
+}</code></pre>
+  <p>ORust emits a Rust type and implementation. Values follow Rust ownership rules. Read the <a href="{{base}}ownership/">ownership guide</a> before sharing or moving an instance.</p>
+  <h2 id="constructors">Constructors and defaults</h2>
+  <p>Use <code>this.field</code> in a constructor parameter to initialize a field. A default parameter can be omitted. A factory constructor can return an instance created through another constructor.</p>
+  <pre data-copy data-orust-check><code>class Reader {
+  String text;
+  Reader(this.text = "hello");
+
+  factory Reader.from(String text) {
+    return new Reader(text);
+  }
+}
+
+void main() {
+  var first = new Reader();
+  var second = new Reader(text: "named");
+  var third = new Reader.from("factory");
+  print(first.text);
+  print(second.text);
+  print(third.text);
+}</code></pre>
+  <h2 id="interfaces">Interfaces and implementations</h2>
+  <p>An interface defines behavior that a class implements. An interface can extend another interface and declare associated types. An implementation must supply the required members.</p>
+  <pre data-copy data-orust-check><code>interface Speak {
+  String speak();
+}
+
+class Dog implements Speak {
+  String speak() { return "woof"; }
+}
+
+void main() {
+  var dog = new Dog();
+  print(dog.speak());
+}</code></pre>
+  <p>Interfaces map to Rust traits. Owned interface values use boxed trait objects, while generic bounds allow static dispatch. Trait object compatibility and missing implementations are checked by Rust.</p>
+  <h2 id="generics">Generic types</h2>
+  <p>Use a type parameter when a class can work with several types. A bound limits the operations available on that parameter.</p>
+  <pre data-copy><code>class Repository&lt;T&gt; {
+  List&lt;T&gt; records;
+  Repository(this.records);
+}</code></pre>
+  <p>See <a href="{{repo}}/blob/main/docs/language/traits.md">interfaces and traits</a> and <a href="{{repo}}/blob/main/docs/language/polymorphism.md">polymorphism</a> for associated types, operator methods, and dispatch details.</p>
+  <h2 id="visibility">Visibility across modules</h2>
+  <p>Declarations are private by default. Use <code>export class</code> or <code>export interface</code> to expose a declaration to other modules. Keep implementation details private and expose a small API that callers can rely on.</p>
+  <div class="next"><span>Continue reading</span><a href="{{base}}collections/">Collections and strings →</a></div>
+</div>

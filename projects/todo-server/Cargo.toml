@@ -2,11 +2,14 @@
 members = ["."]
 
 [package]
-name = "todo-server"
+name = "bank-ledger"
 version = "0.1.0"
 edition = "2021"
 
 [[bin]]
-name = "todo-server"
+name = "bank-ledger"
 path = "target/rust/src/main.rs"
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 

@@ -1,0 +1,49 @@
+<div class="article">
+  <p class="kicker">Getting started</p><h1>Build your first project</h1>
+  <p class="lead">Create a small counter application, run it, add a test, and inspect the Rust that ORust generates.</p>
+  <h2 id="create">Create the project</h2>
+  <p>Complete the <a href="{{base}}start/">installation guide</a> first. In a terminal, create an application and enter its directory.</p>
+  <pre data-copy><code>orust doctor
+orust new counter-app
+cd counter-app</code></pre>
+  <p>The project contains a Cargo manifest and a source entry point. Keep your ORust source in <code>src/</code> and add Rust dependencies through Cargo.</p>
+  <pre><code>counter-app/
+  Cargo.toml
+  src/
+    main.or</code></pre>
+  <h2 id="write">Write a class</h2>
+  <p>Replace <code>src/main.or</code> with this program. The field stores the count, and the method updates it on the current instance.</p>
+  <pre data-copy data-orust-check><code>class Counter {
+  int value = 0;
+
+  void increment() {
+    value = value + 1;
+  }
+}
+
+void main() {
+  var counter = new Counter();
+  counter.increment();
+  counter.increment();
+  print(counter.value);
+}</code></pre>
+  <pre data-copy><code>orust run</code></pre>
+  <p>The program prints <code>2</code>. The first build may download Cargo dependencies. Later builds reuse Cargo's build cache.</p>
+  <h2 id="test">Add a test</h2>
+  <p>Append a test block to the same file. A test checks behavior without changing the application entry point.</p>
+  <pre data-copy><code>test "increment advances the count" {
+  var counter = new Counter();
+  counter.increment();
+  expect(counter.value == 1);
+}</code></pre>
+  <pre data-copy><code>orust test</code></pre>
+  <p>If a test fails, inspect the reported source location and the expected behavior. See the <a href="{{base}}testing/">testing guide</a> for more examples.</p>
+  <h2 id="inspect">Inspect the translation</h2>
+  <pre data-copy><code>orust check
+orust emit src/main.or
+orust build</code></pre>
+  <p><code>check</code> validates the project, <code>emit</code> prints the translation of one file, and <code>build</code> produces a compiled program. Generated Cargo files live under <code>target/rust/</code> and can be replaced on subsequent builds.</p>
+  <h2 id="organize">Split code into modules</h2>
+  <p>As the project grows, move reusable classes into separate files and export the declarations that other modules need. The <a href="{{base}}modules/">modules guide</a> explains imports and project layout.</p>
+  <div class="next"><span>Continue reading</span><a href="{{base}}classes/">Classes and interfaces →</a></div>
+</div>

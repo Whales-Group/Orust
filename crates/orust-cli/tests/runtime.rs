@@ -40,6 +40,11 @@ fn counter_stdout_is_deterministic() {
 }
 
 #[test]
+fn shared_counter_updates_without_a_refcell_borrow_panic() {
+    assert_eq!(run_case("tests/cases/shared.or"), "");
+}
+
+#[test]
 fn async_stdout_preserves_await_order() {
     assert_eq!(run_case("tests/cases/async-deterministic.or"), "1\n2\n");
 }

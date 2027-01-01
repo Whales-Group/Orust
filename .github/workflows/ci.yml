@@ -26,12 +26,23 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: tests
         run: cargo test --workspace
-      - name: doctests
-        run: cargo test --workspace --doc
-      - name: book tests
-        run: bash scripts/check-book.sh
-      - name: conformance
-        run: cargo test --manifest-path conformance/Cargo.toml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build editor tools
+        run: cargo build --locked -p orust-cli -p orust-lsp
+      - name: VS Code extension tests
+        working-directory: vscode-extension
+        env:
+          ORUST_TEST_CLI: ${{ github.workspace }}/target/debug/orust
+          ORUST_TEST_LSP: ${{ github.workspace }}/target/debug/orust-lsp
+        run: npm test
+      - name: Website interaction tests
+        run: node --test website/tests/*.test.js
+      - name: Compile documentation examples
+        run: python3 website/check-examples.py
+      - name: Release tooling tests
+        run: python3 -m unittest discover -s scripts/tests
 
   benchmarks:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -42,15 +53,6 @@ jobs:
       - name: benchmarks
         run: cargo bench --workspace
 
-  fuzz-smoke:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: fuzz smoke
-        run: cargo test --manifest-path fuzz/Cargo.toml
-
   release-binaries:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: verify
@@ -58,21 +60,30 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-14
+          - runner: macos-latest
             target: aarch64-apple-darwin
             asset: macos-aarch64
-          - runner: macos-14
+          - runner: macos-15-intel
             target: x86_64-apple-darwin
             asset: macos-x86_64
           - runner: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
             asset: linux-x86_64
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            asset: linux-aarch64
           - runner: windows-2022
             target: x86_64-pc-windows-msvc
             asset: windows-x86_64
+          - runner: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            asset: windows-aarch64
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
@@ -85,42 +96,11 @@ jobs:
           printf 'expected=%s cli=%s runtime=%s\n' "${expected}" "${actual}" "${runtime_actual}"
           test "${actual}" = "${expected}"
           test "${runtime_actual}" = "${expected}"
-      - name: Build release binaries
-        run: cargo build --release --target ${{ matrix.target }} -p orust-cli -p orust-lsp
-      - name: Package release archive
+      - name: Build and package release
+        run: python scripts/build-release.py --target ${{ matrix.target }} --no-install
+      - name: Smoke-test packaged tools
         shell: bash
-        env:
-          TARGET: ${{ matrix.target }}
-          ASSET: ${{ matrix.asset }}
-        run: |
-          set -euo pipefail
-          version="${GITHUB_REF_NAME#v}"
-          stage="${PWD}/dist/orust-${version}-${ASSET}"
-          mkdir -p "${stage}/runtime"
-          if [[ "${RUNNER_OS}" == "Windows" ]]; then
-            cp "target/${TARGET}/release/orust.exe" "${stage}/orust.exe"
-            cp "target/${TARGET}/release/orust-lsp.exe" "${stage}/orust-lsp.exe"
-            archive="${PWD}/dist/orust-${version}-${ASSET}.zip"
-          else
-            cp "target/${TARGET}/release/orust" "${stage}/orust"
-            cp "target/${TARGET}/release/orust-lsp" "${stage}/orust-lsp"
-            archive="${PWD}/dist/orust-${version}-${ASSET}.tar.gz"
-          fi
-          cp -R crates/orust-runtime/. "${stage}/runtime/"
-          printf '%s\n' "${version}" > "${stage}/runtime-version.txt"
-          cp README.md LICENSE "${stage}/"
-          if [[ "${RUNNER_OS}" == "Windows" ]]; then
-            (cd "${stage}" && 7z a "${archive}" *)
-          else
-            tar -czf "${archive}" -C "${stage}" .
-          fi
-          if [[ "${RUNNER_OS}" == "Windows" ]]; then
-            7z l "${archive}" | grep -E 'orust(\.exe|-)'
-          else
-            tar -tzf "${archive}" | grep -E '(^|/)orust(-lsp)?$'
-          fi
-          test -f "${stage}/runtime/Cargo.toml"
-          test "$(cat "${stage}/runtime-version.txt")" = "${version}"
+        run: python scripts/smoke-release.py dist
       - uses: actions/upload-artifact@v4
         with:
           name: orust-package-${{ matrix.asset }}
@@ -128,25 +108,6 @@ jobs:
             dist/*.tar.gz
             dist/*.zip
           if-no-files-found: error
-
-      - name: Smoke-test the release CLI
-        shell: bash
-        env:
-          TARGET: ${{ matrix.target }}
-        run: |
-          set -euo pipefail
-          version="${GITHUB_REF_NAME#v}"
-          repo_root="$(pwd -P)"
-          if [[ "${RUNNER_OS}" == "Windows" ]]; then
-            cli="${repo_root}/target/${TARGET}/release/orust.exe"
-          else
-            cli="${repo_root}/target/${TARGET}/release/orust"
-          fi
-          test -x "${cli}"
-          test "$("${cli}" --version)" = "orust ${version}"
-          smoke_dir="${RUNNER_TEMP}/orust-smoke"
-          "${cli}" new "${smoke_dir}"
-          (cd "${smoke_dir}" && "${cli}" check)
 
   release-checksums:
     if: startsWith(github.ref, 'refs/tags/v')

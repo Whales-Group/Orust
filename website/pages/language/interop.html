@@ -1,0 +1,25 @@
+<div class="article">
+  <p class="kicker">Language guide</p>
+  <h1>Rust interoperability</h1>
+  <p class="lead">Use Cargo dependencies and Rust syntax alongside ORust code.</p>
+  <h2 id="dependencies">Add a dependency</h2>
+  <p>Run <code>orust add</code> from the project root to add a crate to the project's Cargo manifest. The generated Rust project receives the dependency settings when you build.</p>
+  <pre data-copy><code>orust add serde_json@1
+orust check src/main.or</code></pre>
+  <h2 id="imports">Import Rust items</h2>
+  <p>Use <code>rust use</code> for a Rust import. The path follows Rust's module syntax.</p>
+  <pre data-copy data-orust-check data-orust-deps="serde_json@1"><code>rust use serde_json::json;
+
+void main() {
+  rust {
+    let value = json!({ "language": "ORust" });
+    println!("{}", value["language"]);
+  }
+}</code></pre>
+  <h2 id="blocks">Embed Rust</h2>
+  <p>A <code>rust</code> block retains Rust syntax. Use it for a library API or operation that needs direct Rust access. For larger integrations, place Rust modules in <code>src/</code> alongside ORust files.</p>
+  <h2 id="names">Control exported names</h2>
+  <p>The <code>@rustName</code> annotation lets an exported declaration use a specific Rust-facing name. Diagnostics continue to refer to its ORust name.</p>
+  <pre data-copy><code>export @rustName("ExternalUser") class User {}</code></pre>
+  <p>See the <a href="{{repo}}/blob/main/docs/language/rust-orust-interop-tags.md">full interoperability reference</a> for type and annotation details.</p>
+</div>

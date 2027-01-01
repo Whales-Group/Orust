@@ -6,9 +6,56 @@ ORUST_REPOSITORY="${ORUST_REPOSITORY:-Whales-Group/Orust}"
 ORUST_VERSION="${ORUST_VERSION:-latest}"
 ORUST_HOME="${ORUST_HOME:-${HOME}/.orust}"
 ORUST_BIN="${ORUST_HOME}/bin"
+RUST_PATH_DIR=""
 
 fail() { printf '[orust] error: %s\n' "$*" >&2; exit 1; }
 say() { printf '[orust] %s\n' "$*"; }
+
+# Check outside the caller's project so a rust-toolchain override does not
+# trigger an unexpected download while we inspect the installed toolchain.
+rust_available() {
+    command -v rustc >/dev/null 2>&1 && command -v cargo >/dev/null 2>&1 &&
+        (cd "${TEMP_DIR}" && RUSTUP_AUTO_INSTALL=0 rustc --version >/dev/null 2>&1 &&
+            RUSTUP_AUTO_INSTALL=0 cargo --version >/dev/null 2>&1)
+}
+
+ensure_rust() {
+    if rust_available; then return; fi
+
+    # Rust may already be installed but absent from the current shell's PATH.
+    local cargo_bin="${CARGO_HOME:-${HOME}/.cargo}/bin" original_path="${PATH}"
+    if [[ -d "${cargo_bin}" ]]; then
+        export PATH="${PATH}:${cargo_bin}"
+        if rust_available; then RUST_PATH_DIR="${cargo_bin}"; return; fi
+        export PATH="${cargo_bin}:${original_path}"
+        if rust_available; then RUST_PATH_DIR="${cargo_bin}"; return; fi
+        if [[ -x "${cargo_bin}/rustup" ]]; then
+            export PATH="${cargo_bin}:${original_path}"
+        else
+            export PATH="${original_path}"
+        fi
+    fi
+
+    if [[ "${ORUST_INSTALL_RUST:-1}" == 0 ]]; then
+        say "Skipping Rust setup. Install Rust and Cargo before building: https://rustup.rs/"
+        return
+    fi
+
+    if command -v rustup >/dev/null 2>&1; then
+        say "No working Rust toolchain found. Installing stable with the minimal profile."
+        rustup toolchain install stable --profile minimal || fail "could not install the Rust toolchain"
+        rustup default stable || fail "could not set the default Rust toolchain"
+    else
+        say "Installing Rust and Cargo through rustup (stable, minimal profile)"
+        curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs -o "${TEMP_DIR}/rustup-init.sh" || fail "could not download rustup"
+        sh "${TEMP_DIR}/rustup-init.sh" -y --profile minimal --default-toolchain stable || fail "rustup installation failed"
+    fi
+    if [[ -d "${cargo_bin}" ]]; then
+        export PATH="${cargo_bin}:${PATH}"
+        RUST_PATH_DIR="${cargo_bin}"
+    fi
+    rust_available || fail "Rust setup did not provide working rustc and cargo; check your rustup configuration"
+}
 
 command -v curl >/dev/null 2>&1 || fail "curl is required (macOS: it is preinstalled; Linux: install the curl package)"
 command -v tar >/dev/null 2>&1 || fail "tar is required (install the tar package)"
@@ -29,8 +76,11 @@ case "$(uname -s)" in
         esac
         ;;
     Linux)
-        [[ "$(uname -m)" == "x86_64" ]] || fail "unsupported Linux architecture: $(uname -m)"
-        ASSET="linux-x86_64"
+        case "$(uname -m)" in
+            x86_64) ASSET="linux-x86_64" ;;
+            arm64|aarch64) ASSET="linux-aarch64" ;;
+            *) fail "unsupported Linux architecture: $(uname -m)" ;;
+        esac
         ARCHIVE_SUFFIX="tar.gz"
         ;;
     *) fail "unsupported operating system; use install.ps1 on Windows" ;;
@@ -43,6 +93,7 @@ if [[ "${ORUST_VERSION}" == latest ]]; then
     [[ -n "${ORUST_VERSION}" ]] || fail "could not determine the latest release"
 fi
 ORUST_VERSION="${ORUST_VERSION#v}"
+[[ "${ORUST_VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][a-zA-Z0-9.-]+)?$ ]] || fail "invalid release version"
 TAG="v${ORUST_VERSION}"
 ARCHIVE="orust-${ORUST_VERSION}-${ASSET}.${ARCHIVE_SUFFIX}"
 BASE_URL="https://github.com/${ORUST_REPOSITORY}/releases/download/${TAG}"
@@ -58,37 +109,50 @@ EXPECTED="$(awk -v name="${ARCHIVE}" '$NF == name { print $1; exit }' "${TEMP_DI
 ACTUAL="$(${SHA256} "${TEMP_DIR}/${ARCHIVE}" | awk '{print $1}')"
 [[ "${ACTUAL}" == "${EXPECTED}" ]] || fail "checksum verification failed for ${ARCHIVE}"
 
+ensure_rust
+
 VERSION_DIR="${ORUST_HOME}/versions/${ORUST_VERSION}"
 rm -rf "${VERSION_DIR}"
 mkdir -p "${VERSION_DIR}" "${ORUST_BIN}"
 tar -xzf "${TEMP_DIR}/${ARCHIVE}" -C "${VERSION_DIR}"
 [[ -x "${VERSION_DIR}/orust" ]] || fail "release archive does not contain an executable orust"
 [[ -x "${VERSION_DIR}/orust-lsp" ]] || fail "release archive does not contain an executable orust-lsp"
-ln -sfn "${VERSION_DIR}/orust" "${ORUST_BIN}/orust"
-ln -sfn "${VERSION_DIR}/orust-lsp" "${ORUST_BIN}/orust-lsp"
+[[ -f "${VERSION_DIR}/runtime/Cargo.toml" ]] || fail "release archive does not contain the runtime"
+for tool in orust orust-lsp rustplain cargo-plain; do
+    [[ -x "${VERSION_DIR}/${tool}" ]] || fail "release archive does not contain ${tool}"
+done
+for tool in orust orust-lsp rustplain cargo-plain; do
+    ln -sfn "${VERSION_DIR}/${tool}" "${ORUST_BIN}/${tool}"
+done
 
 PROFILE=""
-for candidate in "${ZDOTDIR:-${HOME}}/.zshrc" "${HOME}/.bashrc" "${HOME}/.profile"; do
-    if [[ -f "${candidate}" ]] || [[ "${candidate}" == "${ZDOTDIR:-${HOME}}/.zshrc" && "${SHELL:-}" == */zsh ]]; then
-        PROFILE="${candidate}"
-        break
-    fi
-done
+case "${SHELL:-}" in
+    */zsh) PROFILE="${ZDOTDIR:-${HOME}}/.zshrc" ;;
+    */bash) PROFILE="${HOME}/.bashrc" ;;
+    *) PROFILE="${HOME}/.profile" ;;
+esac
 if [[ -n "${PROFILE}" ]]; then
     touch "${PROFILE}"
     if ! grep -qF '# >>> orust >>>' "${PROFILE}"; then
         {
             printf '\n# >>> orust >>>\n'
-            printf 'export PATH="%s:$PATH"\n' "${ORUST_BIN}"
+            printf 'export PATH=%q:"$PATH"\n' "${ORUST_BIN}"
             printf '# <<< orust <<<\n'
+        } >> "${PROFILE}"
+    fi
+    if [[ -n "${RUST_PATH_DIR}" ]] && ! grep -qF '# >>> orust rust >>>' "${PROFILE}"; then
+        {
+            printf '\n# >>> orust rust >>>\n'
+            printf 'export PATH=%q:"$PATH"\n' "${RUST_PATH_DIR}"
+            printf '# <<< orust rust <<<\n'
         } >> "${PROFILE}"
     fi
 fi
 
-say "Installed orust and orust-lsp to ${ORUST_BIN}"
-if ! command -v cargo >/dev/null 2>&1; then
-    say "Rust/Cargo is not installed. ORust needs it to build projects."
-    say "Install it with: curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"
+say "Installed orust, orust-lsp, rustplain and cargo-plain to ${ORUST_BIN}"
+say "Restart your shell or run this in your current shell"
+printf '  export PATH=%q:"$PATH"\n' "${ORUST_BIN}"
+if [[ -n "${RUST_PATH_DIR}" ]]; then
+    printf '  export PATH=%q:"$PATH"\n' "${RUST_PATH_DIR}"
 fi
-say "Restart your shell or run: export PATH=\"${ORUST_BIN}:\$PATH\""
 say "Run: orust --version"

@@ -2,16 +2,16 @@ trait Speak {
     fn speak(&self) -> String;
 }
 #[derive(Debug)]
-struct Dog {}
+struct Dog {
+}
 impl Dog {
-    fn new() -> Self {
-        Self {}
-    }
+    fn new() -> Self { Self {
+    } }
 }
 impl Speak for Dog {
-    fn speak(&self) -> String {
-        return "woof".to_string();
-    }
+fn speak(&self) -> String {
+    return "woof".to_string();
+}
 }
 fn main() -> () {
     orust_runtime::install_panic_hook();

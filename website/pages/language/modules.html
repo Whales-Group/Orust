@@ -1,0 +1,33 @@
+<div class="article">
+  <p class="kicker">Language guide</p><h1>Modules and Rust</h1>
+  <p class="lead">Organize source files, expose an API, and bring Cargo dependencies into an ORust project.</p>
+  <h2 id="layout">Project layout</h2>
+  <p>An application starts at <code>src/main.or</code>. A library uses <code>src/lib.or</code>. Each additional <code>.or</code> file becomes a Rust module, and directories form parent modules. Handwritten <code>.rs</code> files can live alongside ORust files.</p>
+  <pre><code>my-app/
+  Cargo.toml
+  src/
+    main.or
+    models/
+      user.or
+    rust_helpers.rs</code></pre>
+  <h2 id="visibility">Imports and visibility</h2>
+  <p>Declarations are private by default. Mark a declaration with <code>export</code> to make it available to other modules. Imports identify the source file and can select names with <code>show</code> or <code>hide</code>.</p>
+  <pre data-copy><code>import 'models/user.or' show User;
+import 'utils/strings.or' as strings;</code></pre>
+  <p>An alias names the module itself. Rust checks privacy and rejects access to declarations that were not exported.</p>
+  <h2 id="cargo">Cargo dependencies</h2>
+  <p>Declare a crate in <code>Cargo.toml</code> or add it with the CLI. ORust forwards dependency and feature settings to the generated Cargo project.</p>
+  <pre data-copy><code>orust add serde_json@1
+orust check src/main.or</code></pre>
+  <h2 id="blocks">Rust imports and blocks</h2>
+  <p>Use <code>rust use</code> for an explicit Rust import. A <code>rust</code> block preserves Rust syntax for APIs that need it.</p>
+  <pre data-copy data-orust-check data-orust-deps="serde_json@1"><code>rust use serde_json::json;
+
+void main() {
+  rust {
+    let value = json!({ "language": "ORust" });
+    println!("{}", value["language"]);
+  }
+}</code></pre>
+  <p>For larger integrations, put Rust code in a separate <code>.rs</code> module and call it from ORust. See the <a href="{{base}}interop/">interoperability reference</a> for naming and type annotations.</p>
+</div>

@@ -1,0 +1,52 @@
+<div class="article">
+  <p class="kicker">Reference</p><h1>Testing ORust programs</h1>
+  <p class="lead">Write focused tests beside your code, run them with Cargo, and verify examples in documentation.</p>
+  <h2 id="blocks">Test blocks</h2>
+  <p>A named <code>test</code> block contains assertions written with <code>expect</code>. Keep each test focused on one behavior so a failure points to a clear cause.</p>
+  <pre data-copy data-orust-check data-orust-test><code>int add(int left, int right) {
+  return left + right;
+}
+
+test "add combines two amounts" {
+  expect(add(2, 3) == 5);
+}
+
+test "adding zero preserves the amount" {
+  expect(add(8, 0) == 8);
+}
+
+void main() {}</code></pre>
+  <pre data-copy><code>orust test
+orust test src/main.or</code></pre>
+  <p>The project command uses the project's entry point. A file path is useful for isolating a small example. Cargo runs the tests generated from the source.</p>
+  <h2 id="classes">Test state changes</h2>
+  <p>Create a fresh instance for each test and check its state after calling a method. Include boundary values and expected errors in separate tests.</p>
+  <pre data-copy data-orust-check data-orust-test><code>class Counter {
+  int value = 0;
+  void increment() { value = value + 1; }
+}
+
+test "increment changes only this counter" {
+  var first = new Counter();
+  var second = new Counter();
+  first.increment();
+  expect(first.value == 1);
+  expect(second.value == 0);
+}
+
+void main() {}</code></pre>
+  <h2 id="docs">Documentation examples</h2>
+  <p>Use an <code>@example</code> tag with a fenced ORust code block in a documentation comment. Run documentation tests separately to detect examples that have drifted from the API.</p>
+  <pre data-copy><code>/// Add two amounts.
+/// @example Adding values
+/// &#96;&#96;&#96;orust
+/// expect(add(2, 3) == 5);
+/// &#96;&#96;&#96;
+export int add(int left, int right) {
+  return left + right;
+}</code></pre>
+  <pre data-copy><code>orust test src/main.or --doc</code></pre>
+  <p>See the <a href="{{base}}documentation/">inline documentation guide</a> for comment attachment and tags. Do not put real credentials or network-dependent operations in examples intended to run automatically.</p>
+  <h2 id="failures">Investigate failures</h2>
+  <p>Run <code>orust check</code> first for syntax and type errors. If a test compiles but fails, reduce it to the smallest input that reproduces the behavior. Use <code>orust emit</code> to inspect the Rust translation when ownership or generated code is involved.</p>
+</div>

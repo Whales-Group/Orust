@@ -31,15 +31,13 @@ python3 scripts/prepare-zed-extension.py
 ```
 
 The preparation script creates a local Git repository for the grammar and
-pins its revision in both `zed-extension/extension.toml` and
-`target/zed-dev/extension.toml`. Use **zed: install dev extension** and select
-`zed-extension` or `target/zed-dev`, using only one of them. If the language
+pins its revision in `target/zed-dev/extension.toml`. Use **zed: install dev extension**
+and select `target/zed-dev`. If the language
 already shows **Unknown**, reinstall the dev extension after running the
 script. Zed may download its WASI SDK on the first grammar build.
 
 Rerun the script after moving the checkout or changing the grammar, then
-reload the dev extension. The generated local manifest entry contains an
-absolute path. The staging directory is ignored by Git.
+reload the dev extension. The generated dev manifest contains an absolute local path. The staging directory is ignored by Git.
 
 For a release, publish the grammar from `../tree-sitter-orust/` as a Git repository and prepare a manifest with its URL and commit.
 

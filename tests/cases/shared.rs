@@ -12,7 +12,7 @@ impl SharedCounter {
     fn borrow(&self) -> std::cell::Ref<'_, SharedCounterData> { self.0.borrow() }
     fn borrow_mut(&self) -> std::cell::RefMut<'_, SharedCounterData> { self.0.borrow_mut() }
     fn inc(&self) -> () {
-        self.0.borrow_mut().count = self.0.borrow_mut().count + 1;
+        { let mut __orust_shared = self.0.borrow_mut(); __orust_shared.count = __orust_shared.count + 1 };
     }
 }
 fn main() -> () {

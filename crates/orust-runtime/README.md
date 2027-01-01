@@ -15,13 +15,14 @@ The runtime does not replace Rust's ownership, borrowing, type, privacy,
 Most ORust users install the `orust` CLI and do not install this crate
 manually. Running `orust new project-name` creates a Cargo project whose
 manifest already includes `orust-runtime`; `orust run` builds it through
-Cargo.
+Cargo. Release installations also include a local runtime copy for the matching
+version, which the CLI uses in generated build manifests.
 
 For a handwritten Rust project that uses runtime APIs directly, add:
 
 ```toml
 [dependencies]
-orust-runtime = "=0.1.12"
+orust-runtime = "=0.1.13"
 ```
 
 Example:
@@ -53,9 +54,9 @@ The crate currently enables Tokio's `macros`, `rt-multi-thread`, `time`, and
 | `1.seconds` / `100.millis` | `seconds(1)` / `millis(100)` |
 | standard helpers | `std_math`, `std_env`, and `std_io` |
 
-See the [runtime architecture guide](https://github.com/Whales-Group/Orust/blob/main/docs/runtime.md),
-[async guide](https://github.com/Whales-Group/Orust/blob/main/docs/async.md),
-and [modules guide](https://github.com/Whales-Group/Orust/blob/main/docs/modules.md).
+See the [runtime architecture guide](https://github.com/Whales-Group/Orust/blob/main/docs/architecture/runtime.md),
+[async guide](https://github.com/Whales-Group/Orust/blob/main/docs/language/async.md),
+and [modules guide](https://github.com/Whales-Group/Orust/blob/main/docs/language/modules.md).
 
 ## Tasks and async execution
 
@@ -76,7 +77,7 @@ async fn run() -> Result<i64, Error> {
 Spawning requires the future and captured values to satisfy `Send + 'static`.
 The runtime deliberately preserves this Tokio requirement. Calling an async
 function creates a lazy future; execution starts only when it is awaited or
-spawned. See the [async semantics documentation](https://github.com/Whales-Group/Orust/blob/main/docs/async.md).
+spawned. See the [async semantics documentation](https://github.com/Whales-Group/Orust/blob/main/docs/language/async.md).
 
 Time helpers are available to generated and handwritten Rust:
 
@@ -140,8 +141,8 @@ Known failures map to stable ORust codes:
 - `OR0099` — unknown runtime panic
 
 Set `ORUST_BACKTRACE=1` to include the Rust panic location. See the
-[diagnostics guide](https://github.com/Whales-Group/Orust/blob/main/docs/diagnostics.md)
-and [error-code registry](https://github.com/Whales-Group/Orust/blob/main/docs/error-codes.md).
+[diagnostics guide](https://github.com/Whales-Group/Orust/blob/main/docs/tooling/diagnostics.md)
+and [error-code registry](https://github.com/Whales-Group/Orust/blob/main/docs/tooling/error-codes.md).
 
 ## Safe indexing and options
 
@@ -204,7 +205,7 @@ async void main() {
 External crates such as `serde_json` belong in the project's `Cargo.toml` or
 `orust.toml`; Cargo resolves those dependencies. Use explicit Rust imports,
 `@rustImport`, `@rustType`, or passthrough blocks at the boundary. See the
-[Rust/ORust interoperability guide](https://github.com/Whales-Group/Orust/blob/main/docs/rust-orust-interop-tags.md).
+[Rust/ORust interoperability guide](https://github.com/Whales-Group/Orust/blob/main/docs/language/rust-orust-interop-tags.md).
 
 ## Versioning and packaging
 
@@ -218,9 +219,9 @@ handles downloading and compiling the matching runtime version automatically.
 
 ## Documentation map
 
-- [Runtime architecture](https://github.com/Whales-Group/Orust/blob/main/docs/runtime.md)
-- [Async and Tokio semantics](https://github.com/Whales-Group/Orust/blob/main/docs/async.md)
-- [Ownership and cleanup](https://github.com/Whales-Group/Orust/blob/main/docs/drop.md)
-- [Modules and Cargo dependencies](https://github.com/Whales-Group/Orust/blob/main/docs/modules.md)
-- [Rust/ORust interoperability](https://github.com/Whales-Group/Orust/blob/main/docs/rust-orust-interop-tags.md)
-- [Diagnostics and error codes](https://github.com/Whales-Group/Orust/blob/main/docs/diagnostics.md)
+- [Runtime architecture](https://github.com/Whales-Group/Orust/blob/main/docs/architecture/runtime.md)
+- [Async and Tokio semantics](https://github.com/Whales-Group/Orust/blob/main/docs/language/async.md)
+- [Ownership and cleanup](https://github.com/Whales-Group/Orust/blob/main/docs/language/drop.md)
+- [Modules and Cargo dependencies](https://github.com/Whales-Group/Orust/blob/main/docs/language/modules.md)
+- [Rust/ORust interoperability](https://github.com/Whales-Group/Orust/blob/main/docs/language/rust-orust-interop-tags.md)
+- [Diagnostics and error codes](https://github.com/Whales-Group/Orust/blob/main/docs/tooling/diagnostics.md)

@@ -1,0 +1,64 @@
+name: Documentation website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'website/**'
+      - 'vscode-extension/icons/orust.svg'
+      - '.github/workflows/pages.yml'
+  pull_request:
+    paths:
+      - 'website/**'
+      - 'vscode-extension/icons/orust.svg'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '23 6 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.event_name != 'schedule' || vars.PUBLISH_COLLABORATORS == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+        if: github.event_name != 'pull_request'
+      - name: Build and validate
+        run: |
+          python3 website/build.py
+          python3 website/check.py
+      - name: Publish collaborator snapshot
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.PUBLISH_COLLABORATORS == 'true'
+        env:
+          ORUST_COLLABORATORS_TOKEN: ${{ secrets.ORUST_COLLABORATORS_TOKEN }}
+        run: python3 website/publish-collaborators.py
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        with:
+          path: website/_site
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

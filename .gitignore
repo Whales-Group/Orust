@@ -15,3 +15,17 @@
 
 # Zed creates its own Git checkout and compiled grammar here.
 /zed-extension/grammars/
+
+# Release archives
+/dist/
+
+# Generated documentation site
+/website/_site/
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Local IDE and assistant settings
+/.idea/
+/.qwen/

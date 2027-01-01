@@ -21,4 +21,4 @@ language server and its runtime dependency, use `--lsp`.
 The ORust VS Code extension starts `orust-lsp` from its configured path or
 from `PATH`. Rust sections continue to use Rust Analyzer.
 
-See the [main README](../../README.md) and [diagnostics guide](../../docs/diagnostics.md).
+See the [main README](../../README.md) and [diagnostics guide](../../docs/tooling/diagnostics.md).

@@ -1,0 +1,25 @@
+<div class="article">
+  <p class="kicker">Reference</p><h1>Rustplain</h1>
+  <p class="lead">Rustplain turns Rust and Cargo diagnostics into plain-language explanations, including when you inspect generated Rust.</p>
+  <h2 id="cargo">Wrap a Cargo command</h2>
+  <p>Run Rustplain from a Cargo project. It invokes Cargo with JSON diagnostics, renders messages, and returns Cargo's exit status. Cargo's stderr remains visible.</p>
+  <pre data-copy><code>rustplain check
+rustplain test --package my_app -- --nocapture
+rustplain clippy --workspace --all-targets
+rustplain run --package my_app -- --help</code></pre>
+  <p>Use <code>--show-original</code> to include the original diagnostic and <code>--raw</code> to retain the JSON stream.</p>
+  <h2 id="json">Read saved diagnostics</h2>
+  <p>Rustplain can read a JSON message stream from a file or standard input. Cargo emits one JSON message per line.</p>
+  <pre data-copy><code>cargo check --message-format=json &gt; diagnostics.json
+rustplain --from-json diagnostics.json
+cargo check --message-format=json | rustplain --from-json -</code></pre>
+  <p>Use a saved stream when sharing a reproducible compiler failure. Remove local paths or other sensitive information before sharing it.</p>
+  <h2 id="generated">Review ORust output</h2>
+  <p>Generate the project with <code>orust build</code>, then run Rustplain against its manifest for a Rust-level view. ORust's own diagnostic mapping is useful when you need the original source location.</p>
+  <pre data-copy><code>orust build
+rustplain check --manifest-path target/rust/Cargo.toml</code></pre>
+  <h2 id="subcommand">Cargo subcommand</h2>
+  <p>The release also includes <code>cargo-plain</code>. With it on PATH, invoke the wrapper through Cargo.</p>
+  <pre data-copy><code>cargo plain check</code></pre>
+  <p>See the <a href="{{repo}}/blob/main/docs/tooling/rustplain.md">Rustplain reference</a> for installation from source.</p>
+</div>

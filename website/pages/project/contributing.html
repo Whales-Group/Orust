@@ -1,0 +1,26 @@
+<div class="article">
+  <p class="kicker">Project guide</p><h1>Contributing</h1>
+  <p class="lead">Build the compiler locally and explore the parts of the toolchain.</p>
+  <h2 id="build">Build from source</h2>
+  <p>Install Rust and Cargo, then clone the repository.</p>
+  <pre data-copy><code>git clone https://github.com/Whales-Group/Orust.git
+cd Orust
+cargo build --locked -p orust-cli -p orust-lsp
+cargo test --workspace</code></pre>
+  <h2 id="architecture">Repository map</h2>
+  <ul><li><code>crates/orust-syntax</code> parses ORust source.</li>
+    <li><code>crates/orust-lower</code> and <code>crates/orust-emit</code> lower and emit Rust.</li>
+    <li><code>crates/orust-runtime</code> provides runtime helpers.</li>
+    <li><code>crates/orust-cli</code> and <code>crates/orust-lsp</code> provide the CLI and language server.</li>
+    <li><code>tree-sitter-orust</code>, <code>vscode-extension</code>, and <code>zed-extension</code> provide editor integration.</li></ul>
+  <h2 id="release">Build a release</h2>
+  <p>The native build packages the tools and runtime, installs them under <code>~/.orust/bin</code>, and prints PATH instructions. Use <code>--no-install</code> to only produce an archive.</p>
+  <pre data-copy><code>python3 scripts/build-release.py
+python3 scripts/build-release.py --no-install</code></pre>
+  <p>To also package and install the VS Code extension locally, use <code>--with-vscode</code>. This requires <code>npx</code> and <code>code</code> on PATH. Zed development extensions are installed through Zed's extension picker.</p>
+  <p>See the <a href="{{repo}}/blob/main/docs/maintainers/publishing.md">publishing guide</a> for GitHub releases and marketplace submissions.</p>
+  <h2 id="resources">Further reading</h2>
+  <ul><li><a href="{{repo}}/tree/main/examples">Example programs</a></li>
+    <li><a href="{{repo}}/tree/main/docs">Full language and architecture notes</a></li>
+    <li><a href="{{repo}}/issues">Report an issue</a></li></ul>
+</div>

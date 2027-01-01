@@ -1,0 +1,18 @@
+<div class="article">
+  <p class="kicker">Reference</p>
+  <h1>Generated Rust</h1>
+  <p class="lead">Inspect the code ORust produces and use Rust's tools to review it.</p>
+  <h2 id="inspect">Inspect a translation</h2>
+  <p>Print the Rust for a source file with <code>orust emit</code>. Building a project writes the generated Cargo project under <code>target/rust/</code>.</p>
+  <pre data-copy><code>orust emit src/main.or --no-comments
+orust build</code></pre>
+  <h2 id="lint">Run Clippy</h2>
+  <p>After building, run Clippy against the generated manifest to inspect Rust warnings. Generated files are overwritten on the next build.</p>
+  <pre data-copy><code>cargo clippy --manifest-path target/rust/Cargo.toml -- -W clippy::all</code></pre>
+  <h2 id="ownership">Ownership and safety</h2>
+  <p>Rust checks types, lifetimes, and borrowing during compilation. Use <code>lend</code> for temporary access and <code>copy</code> when a separate owned value is needed. Review embedded Rust and dependencies for their own safety requirements.</p>
+  <h2 id="performance">Measure performance</h2>
+  <p>Inspect release builds with representative inputs. Owned strings and collections can allocate, so check the generated code and profile the program before optimizing. The compiler does not yet guarantee optimal or warning-free Rust for every construct.</p>
+  <p>Report a small ORust example and its emitted Rust if you find an avoidable allocation or incorrect translation.</p>
+  <p><a href="{{repo}}/blob/main/docs/architecture/code-generation.md">Read the compiler code generation notes</a></p>
+</div>

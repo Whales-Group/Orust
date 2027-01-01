@@ -1,9 +1,12 @@
+//! Call a Rust standard-library function and use a Rust passthrough block.
+
 rust use std::time::Duration;
 
 @rustImport("std::cmp::max") int maxValue(int left, int right);
 
 void main() {
   rust {
+    // This block is emitted as Rust and can use the import above.
     let pause = Duration::from_millis(1);
     std::thread::sleep(pause);
   }

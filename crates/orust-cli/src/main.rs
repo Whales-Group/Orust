@@ -373,9 +373,20 @@ fn compile_doc_example(
 }
 
 fn runtime_crate_path() -> Result<PathBuf, String> {
+    // Release archives install the runtime beside the executables.
+    if let Some(executable) = env::current_exe()
+        .ok()
+        .and_then(|path| fs::canonicalize(path).ok())
+    {
+        if let Some(directory) = executable.parent() {
+            let bundled = directory.join("runtime");
+            if bundled.join("Cargo.toml").is_file() {
+                return fs::canonicalize(bundled).map_err(|error| error.to_string());
+            }
+        }
+    }
     // A checkout may use its local runtime for compiler development. Installed
-    // binaries must use the published, pinned runtime instead; otherwise a
-    // generated project would depend on ~/.orust and break after uninstall.
+    // binaries without a bundled runtime use the published, pinned runtime.
     let candidates = env::current_dir()
         .ok()
         .into_iter()
@@ -669,17 +680,31 @@ fn export_use_lines(
     out
 }
 
-fn collect_or_files(root: &std::path::Path, files: &mut Vec<PathBuf>) -> Result<(), String> {
-    for entry in fs::read_dir(root).map_err(|e| e.to_string())? {
-        let entry = entry.map_err(|e| e.to_string())?;
+// Collect source files in one pass, excluding generated and dependency trees.
+fn collect_project_files(
+    root: &std::path::Path,
+    or_files: &mut Vec<PathBuf>,
+    rust_files: &mut Vec<PathBuf>,
+) -> Result<(), String> {
+    for entry in fs::read_dir(root).map_err(|error| error.to_string())? {
+        let entry = entry.map_err(|error| error.to_string())?;
         let path = entry.path();
-        if path.file_name().is_some_and(|n| n == "target") {
+        if path
+            .file_name()
+            .is_some_and(|name| name == "target" || name == ".git" || name == "node_modules")
+        {
             continue;
         }
-        if path.is_dir() {
-            collect_or_files(&path, files)?;
-        } else if path.extension().is_some_and(|ext| ext == "or") {
-            files.push(path);
+        let kind = entry.file_type().map_err(|error| error.to_string())?;
+        // Do not follow directory symlinks, which can point back into the tree.
+        if kind.is_dir() {
+            collect_project_files(&path, or_files, rust_files)?;
+        } else if kind.is_file() || (kind.is_symlink() && path.is_file()) {
+            match path.extension().and_then(|extension| extension.to_str()) {
+                Some("or") => or_files.push(path),
+                Some("rs") => rust_files.push(path),
+                _ => {}
+            }
         }
     }
     Ok(())
@@ -764,22 +789,6 @@ fn emit_module_contents(
             include_comments,
         )?;
         out.push_str("}\n");
-    }
-    Ok(())
-}
-
-fn collect_rust_files(root: &std::path::Path, files: &mut Vec<PathBuf>) -> Result<(), String> {
-    for entry in fs::read_dir(root).map_err(|e| e.to_string())? {
-        let entry = entry.map_err(|e| e.to_string())?;
-        let path = entry.path();
-        if path.file_name().is_some_and(|n| n == "target") {
-            continue;
-        }
-        if path.is_dir() {
-            collect_rust_files(&path, files)?;
-        } else if path.extension().is_some_and(|ext| ext == "rs") {
-            files.push(path);
-        }
     }
     Ok(())
 }
@@ -1630,7 +1639,8 @@ fn write_generated_project_tree_at(
             }
         });
     let mut files = Vec::new();
-    collect_or_files(&source_root, &mut files)?;
+    let mut rust_files = Vec::new();
+    collect_project_files(&source_root, &mut files, &mut rust_files)?;
     let mut programs = HashMap::new();
     for file in files {
         programs.insert(
@@ -1654,8 +1664,6 @@ fn write_generated_project_tree_at(
     }
     fs::create_dir_all(project.join("src")).map_err(|e| e.to_string())?;
     clear_generated_source_tree(&project.join("src"))?;
-    let mut rust_files = Vec::new();
-    collect_rust_files(&source_root, &mut rust_files)?;
     for file in &rust_files {
         let Ok(relative) = file.strip_prefix(&source_root) else {
             continue;
@@ -1714,12 +1722,33 @@ fn write_generated_project_tree_at(
     } else {
         format!("\n{patch_sections}")
     };
+    let dependencies = cargo_dependency_lines(config_text.as_deref());
+    let pinned_runtime = format!("orust-runtime = \"={RUNTIME_VERSION}\"");
+    // Use the bundled runtime for the matching published version without
+    // changing the project's portable source manifest.
+    let dependencies = if let Some(path) = runtime_path.as_ref() {
+        dependencies
+            .lines()
+            .map(|line| {
+                if line == pinned_runtime {
+                    format!(
+                        "orust-runtime = {{ version = \"={RUNTIME_VERSION}\", path = {:?} }}\n",
+                        path.to_string_lossy()
+                    )
+                } else {
+                    format!("{line}\n")
+                }
+            })
+            .collect::<String>()
+    } else {
+        dependencies
+    };
     let runtime_dependency = if cargo_declares_runtime(config_text.as_deref()) {
         String::new()
     } else {
         runtime_dependency
     };
-    let manifest = format!("[workspace]{workspace_dependency_section}\n\n[package]\nname = \"{package_name}\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n{target_section}{feature_section}[dependencies]\n{runtime_dependency}{}{dev_dependency_section}{build_dependency_section}{target_dependency_section}{patch_section}", cargo_dependency_lines(config_text.as_deref()));
+    let manifest = format!("[workspace]{workspace_dependency_section}\n\n[package]\nname = \"{package_name}\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n{target_section}{feature_section}[dependencies]\n{runtime_dependency}{dependencies}{dev_dependency_section}{build_dependency_section}{target_dependency_section}{patch_section}");
     write_generated_file(&project.join("Cargo.toml"), manifest)?;
     if let Some(runtime_path) = runtime_path {
         let workspace_root = runtime_path.parent().and_then(|path| path.parent());
@@ -2225,7 +2254,7 @@ fn main() -> ExitCode {
             }
             None => {
                 eprintln!("error: no explanation is registered for `{code}`");
-                eprintln!("known codes are listed in docs/error-codes.md");
+                eprintln!("known codes are listed in docs/tooling/error-codes.md");
                 return ExitCode::from(2);
             }
         }
@@ -2634,10 +2663,35 @@ fn main() -> ExitCode {
 mod tests {
     use super::{
         author_lines, cargo_package_name, cargo_patch_sections, cargo_section_lines,
-        cargo_target_dependency_sections, explain_code, exported_item_names, render_doc_site,
-        starter_manifest, todo_lines,
+        cargo_target_dependency_sections, collect_project_files, explain_code, exported_item_names,
+        render_doc_site, starter_manifest, todo_lines,
     };
     use std::{collections::HashMap, path::PathBuf};
+
+    #[test]
+    fn project_scan_ignores_build_and_dependency_directories() {
+        let root = std::env::temp_dir().join(format!(
+            "orust-scan-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        for directory in ["src", "target", ".git", "node_modules"] {
+            std::fs::create_dir_all(root.join(directory)).unwrap();
+            std::fs::write(root.join(directory).join("file.or"), "").unwrap();
+            std::fs::write(root.join(directory).join("file.rs"), "").unwrap();
+        }
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&root, root.join("src/loop")).unwrap();
+
+        let (mut or_files, mut rust_files) = (Vec::new(), Vec::new());
+        collect_project_files(&root, &mut or_files, &mut rust_files).unwrap();
+        assert_eq!(or_files, [root.join("src/file.or")]);
+        assert_eq!(rust_files, [root.join("src/file.rs")]);
+        std::fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn explains_orust_and_rust_codes() {

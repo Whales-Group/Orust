@@ -1,7 +1,8 @@
-use orust_syntax::{
-    ClosureBody, DocBlock, DocTag, Expr, Function, Item, Param, Program, Span, Stmt,
-};
+use orust_syntax::{ClosureBody, Expr, Function, Item, Param, Program, Span, Stmt};
 use std::collections::{HashMap, HashSet};
+
+mod documentation;
+use documentation::emit_item_docs;
 
 fn declared_name(name: &str, rust_name: &Option<String>) -> String {
     rust_name.clone().unwrap_or_else(|| name.to_string())
@@ -3232,293 +3233,6 @@ fn emit_internal(program: &Program, include_record_module: bool, include_comment
     out
 }
 
-fn source_line(source: &str, offset: usize) -> usize {
-    source[..offset.min(source.len())]
-        .bytes()
-        .filter(|byte| *byte == b'\n')
-        .count()
-        + 1
-}
-
-fn emit_item_docs(out: &mut String, program: &Program, span: Span, include_comments: bool) {
-    if include_comments {
-        for comment in program
-            .leading_trivia(span)
-            .into_iter()
-            .filter(|comment| !comment.kind.is_doc())
-        {
-            out.push_str(&comment.text);
-            out.push('\n');
-        }
-    }
-    let item_line = source_line(&program.source, span.start);
-    let candidates = program
-        .comments
-        .iter()
-        .filter(|comment| comment.kind.is_doc() && comment.span.end <= span.start)
-        .collect::<Vec<_>>();
-    let Some(last) = candidates
-        .iter()
-        .rposition(|comment| comment.line_end + 1 >= item_line)
-    else {
-        return;
-    };
-    let mut first = last;
-    while first > 0 && candidates[first - 1].line_end + 1 >= candidates[first].line_start {
-        first -= 1;
-    }
-    let text = candidates[first..=last]
-        .iter()
-        .map(|comment| comment.text.as_str())
-        .collect::<Vec<_>>()
-        .join("\n");
-    if let Some(comment) = candidates.get(first) {
-        let doc = DocBlock::parse(
-            &text,
-            Span {
-                start: comment.span.start,
-                end: candidates[last].span.end,
-            },
-        );
-        let doc = if doc.tags.iter().any(|tag| matches!(tag, DocTag::InheritDoc)) {
-            program.resolved_docs_for_span(span).unwrap_or(doc)
-        } else {
-            doc
-        };
-        emit_doc_attributes(out, &doc, program);
-        render_doc_block(out, &doc, program);
-    }
-}
-
-fn emit_doc_attributes(out: &mut String, doc: &DocBlock, program: &Program) {
-    for tag in &doc.tags {
-        match tag {
-            DocTag::Internal => out.push_str("#[doc(hidden)]\n"),
-            DocTag::Deprecated { since, note } => {
-                // `deprecated(note = ...)` is itself rendered as Markdown by rustdoc,
-                // but it has no reliable item scope for intra-doc links. Keep the
-                // renamed target readable without emitting a link that can warn or ICE.
-                let note = rewrite_doc_links(note, program)
-                    .replace("[`", "")
-                    .replace("`]", "")
-                    .replace('"', "\\\"");
-                if let Some(since) = since {
-                    out.push_str(&format!(
-                        "#[deprecated(since = \"{}\", note = \"{}\")]\n",
-                        since.replace('"', "\\\""),
-                        note
-                    ));
-                } else {
-                    out.push_str(&format!("#[deprecated(note = \"{note}\")]\n"));
-                }
-            }
-            _ => {}
-        }
-    }
-}
-
-fn render_doc_block(out: &mut String, doc: &DocBlock, program: &Program) {
-    for line in doc.body.lines() {
-        out.push_str("///");
-        if !line.is_empty() {
-            out.push(' ');
-            out.push_str(&rewrite_doc_links(line, program));
-        }
-        out.push('\n');
-    }
-    let sections = [
-        "# Type parameters",
-        "# Arguments",
-        "# Returns",
-        "# Errors",
-        "# Panics",
-        "# Examples",
-        "# See also",
-        "# Authors",
-    ];
-    for heading in sections {
-        let matching = doc
-            .tags
-            .iter()
-            .filter(|tag| matches_doc_section(tag, heading))
-            .collect::<Vec<_>>();
-        if matching.is_empty() {
-            continue;
-        }
-        out.push_str("///\n/// ");
-        out.push_str(heading);
-        out.push('\n');
-        for tag in matching {
-            match tag {
-                DocTag::TypeParam { name, desc } | DocTag::Param { name, desc } => {
-                    out.push_str(&format!("/// - `{name}`: {desc}\n"));
-                }
-                DocTag::Returns(desc) | DocTag::Panics(desc) => {
-                    out.push_str(&format!("/// {desc}\n"));
-                }
-                DocTag::Throws { ty, desc } => {
-                    out.push_str(&format!("/// [`{ty}`]: {desc}\n"));
-                }
-                DocTag::Example { title, code } => {
-                    if let Some(title) = title {
-                        out.push_str(&format!("/// {title}\n"));
-                    }
-                    out.push_str("/// ```orust\n");
-                    for line in code.lines() {
-                        out.push_str("/// ");
-                        out.push_str(line);
-                        out.push('\n');
-                    }
-                    out.push_str("/// ```\n");
-                }
-                DocTag::See(link) => {
-                    out.push_str(&format!("/// {}\n", rewrite_doc_links(link, program)))
-                }
-                DocTag::Author { name, email, url } => {
-                    let mut value = name.clone();
-                    if let Some(email) = email {
-                        value.push_str(&format!(" <{email}>"));
-                    }
-                    if let Some(url) = url {
-                        value.push_str(&format!(" ({url})"));
-                    }
-                    out.push_str(&format!("/// - {value}\n"));
-                }
-                _ => {}
-            }
-        }
-    }
-    for tag in &doc.tags {
-        match tag {
-            DocTag::Since(version) => out.push_str(&format!("///\n/// *Since {version}*\n")),
-            DocTag::Version(version) => out.push_str(&format!("///\n/// *Version {version}*\n")),
-            DocTag::License(license) => out.push_str(&format!("///\n/// License: {license}\n")),
-            DocTag::Copyright(copyright) => {
-                out.push_str(&format!("///\n/// Copyright: {copyright}\n"))
-            }
-            DocTag::Note(text) => out.push_str(&format!("///\n/// > Note: {text}\n")),
-            DocTag::Warning(text) => out.push_str(&format!("///\n/// > Warning: {text}\n")),
-            DocTag::Deprecated { since, note } => {
-                let prefix = since
-                    .as_deref()
-                    .map_or(String::new(), |value| format!("since {value} "));
-                out.push_str(&format!(
-                    "///\n/// Deprecated {prefix}{}\n",
-                    rewrite_doc_links(note, program)
-                ));
-            }
-            DocTag::Category(_) | DocTag::Todo(_) | DocTag::Internal | DocTag::InheritDoc => {}
-            DocTag::Unknown { name, text } => {
-                out.push_str("/// @");
-                out.push_str(name);
-                if !text.is_empty() {
-                    out.push(' ');
-                    out.push_str(text);
-                }
-                out.push('\n');
-            }
-            _ => {}
-        }
-    }
-}
-
-fn matches_doc_section(tag: &DocTag, heading: &str) -> bool {
-    match heading {
-        "# Type parameters" => matches!(tag, DocTag::TypeParam { .. }),
-        "# Arguments" => matches!(tag, DocTag::Param { .. }),
-        "# Returns" => matches!(tag, DocTag::Returns(_)),
-        "# Errors" => matches!(tag, DocTag::Throws { .. }),
-        "# Panics" => matches!(tag, DocTag::Panics(_)),
-        "# Examples" => matches!(tag, DocTag::Example { .. }),
-        "# See also" => matches!(tag, DocTag::See(_)),
-        "# Authors" => matches!(tag, DocTag::Author { .. }),
-        _ => false,
-    }
-}
-
-fn rust_member_name(name: &str) -> String {
-    let mut result = String::new();
-    for (index, ch) in name.chars().enumerate() {
-        if ch.is_ascii_uppercase() && index != 0 {
-            result.push('_');
-        }
-        result.push(ch.to_ascii_lowercase());
-    }
-    result
-}
-
-fn rewrite_doc_links(text: &str, program: &Program) -> String {
-    let mut result = text.to_owned();
-    for item in &program.items {
-        let (orust_name, rust_name) = match &item.node {
-            Item::Class(value) => (
-                &value.name,
-                value.rust_name.as_deref().unwrap_or(&value.name),
-            ),
-            Item::Function(value) => (
-                &value.name,
-                value.rust_name.as_deref().unwrap_or(&value.name),
-            ),
-            Item::Interface(value) => (
-                &value.name,
-                value.rust_name.as_deref().unwrap_or(&value.name),
-            ),
-            Item::Enum(value) => (
-                &value.name,
-                value.rust_name.as_deref().unwrap_or(&value.name),
-            ),
-            Item::Error(value) => (
-                &value.name,
-                value.rust_name.as_deref().unwrap_or(&value.name),
-            ),
-            Item::TypeAlias(value) => (
-                &value.name,
-                value.rust_name.as_deref().unwrap_or(&value.name),
-            ),
-            Item::Newtype(value) => (
-                &value.name,
-                value.rust_name.as_deref().unwrap_or(&value.name),
-            ),
-            Item::Extension(_) => continue,
-        };
-        result = result.replace(&format!("[{orust_name}]"), &format!("[`{rust_name}`]"));
-        result = result.replace(
-            &format!("{{@link {orust_name}}}"),
-            &format!("[`{rust_name}`]"),
-        );
-        let prefix = format!("[{orust_name}.");
-        if let Some(start) = result.find(&prefix) {
-            if let Some(end) = result[start..].find(']') {
-                let member_start = start + prefix.len();
-                let member_end = start + end;
-                let member = &result[member_start..member_end];
-                result.replace_range(
-                    start..=member_end,
-                    &format!("[`{rust_name}::{}`]", rust_member_name(member)),
-                );
-            }
-        }
-    }
-    for item in &program.items {
-        let Item::Class(class) = &item.node else {
-            continue;
-        };
-        let class_name = class.rust_name.as_deref().unwrap_or(&class.name);
-        for method in &class.methods {
-            let rust_method = method.rust_name.as_deref().unwrap_or(method.name.as_str());
-            result = result.replace(
-                &format!("[{}]", method.name),
-                &format!("[`{class_name}::{rust_method}`]"),
-            );
-            result = result.replace(
-                &format!("{{@link {}}}", method.name),
-                &format!("[`{class_name}::{rust_method}`]"),
-            );
-        }
-    }
-    result
-}
-
 fn emit_rust_uses(out: &mut String, program: &Program) {
     for rust_use in &program.rust_uses {
         out.push_str("use ");
@@ -3997,8 +3711,11 @@ fn emit_shared_method(
                 render_shared_expr(value, fields, uses_spawn, function.is_async)
             )),
             Stmt::Print(value) => out.push_str(&format!(
-                "        println!(\"{{}}\", {});\n",
-                render_shared_expr(value, fields, uses_spawn, function.is_async)
+                "        {}\n",
+                print_expression(
+                    value,
+                    &render_shared_expr(value, fields, uses_spawn, function.is_async)
+                )
             )),
             Stmt::Var {
                 name,
@@ -4019,29 +3736,60 @@ fn emit_shared_method(
                 },
                 render_shared_expr(initializer, fields, uses_spawn, function.is_async)
             )),
-            _ => out.push_str("        // complex control flow is lowered in a later pass\n"),
+            _ => out.push_str(
+                "        compile_error!(\"control flow in shared methods is not supported yet\");\n",
+            ),
         }
     }
     out.push_str("    }\n");
 }
 
 fn render_shared_expr(value: &Expr, fields: &[String], uses_spawn: bool, is_async: bool) -> String {
-    let mut rendered = expr(value);
-    for field in fields {
-        let access = if uses_spawn {
-            if is_async {
-                "self.0.lock().await"
-            } else {
-                "self.0.blocking_lock()"
+    fn field_target(value: &Expr, fields: &[String]) -> bool {
+        match value {
+            Expr::Name(name) => fields.contains(name),
+            Expr::Member { object, name } if matches!(object.as_ref(), Expr::This) => {
+                fields.contains(name)
             }
-        } else if rendered.contains(&format!("{field} =")) {
-            "self.0.borrow_mut()"
-        } else {
-            "self.0.borrow()"
-        };
-        rendered = rendered.replace(field, &format!("{access}.{field}"));
+            Expr::Member { object, .. } | Expr::Index { object, .. } => {
+                field_target(object, fields)
+            }
+            _ => false,
+        }
     }
-    rendered
+    fn writes_field(value: &Expr, fields: &[String]) -> bool {
+        match value {
+            Expr::Binary { left, op, right } => {
+                (matches!(op.as_str(), "=" | "+=" | "-=" | "*=" | "/=" | "%=")
+                    && field_target(left, fields))
+                    || writes_field(left, fields)
+                    || writes_field(right, fields)
+            }
+            _ => false,
+        }
+    }
+    let writes = writes_field(value, fields);
+    let mut qualified = value.clone();
+    qualify_field_expr(&mut qualified, fields, Some("__orust_shared"));
+    if qualified == *value {
+        return expr(value);
+    }
+    let access = if uses_spawn {
+        if is_async {
+            "self.0.lock().await"
+        } else {
+            "self.0.blocking_lock()"
+        }
+    } else if writes {
+        "self.0.borrow_mut()"
+    } else {
+        "self.0.borrow()"
+    };
+    let mutable = if writes { "mut " } else { "" };
+    format!(
+        "{{ let {mutable}__orust_shared = {access}; {} }}",
+        expr(&qualified)
+    )
 }
 
 fn program_uses_spawn(program: &Program) -> bool {
@@ -4711,9 +4459,12 @@ fn emit_constructor(
                         .replace("self.", "value.")
                 )),
                 Stmt::Print(expression) => out.push_str(&format!(
-                    "        println!(\"{{}}\", {});\n",
-                    render_function_expr(expression, None, false, call_signatures, interfaces)
-                        .replace("self.", "value.")
+                    "        {}\n",
+                    print_expression(
+                        expression,
+                        &render_function_expr(expression, None, false, call_signatures, interfaces)
+                            .replace("self.", "value.")
+                    )
                 )),
                 Stmt::Expr(expression) => out.push_str(&format!(
                     "        {};\n",
@@ -4766,6 +4517,18 @@ fn emit_function(
     call_signatures: &HashMap<String, Vec<Param>>,
     force_mut_receiver: bool,
 ) {
+    // Parameters shadow fields with the same name in a method body.
+    let mut visible_fields = fields.map(|fields| {
+        fields
+            .iter()
+            .filter(|field| {
+                !f.params
+                    .iter()
+                    .any(|parameter| parameter.name.as_str() == field.as_str())
+            })
+            .cloned()
+            .collect::<Vec<_>>()
+    });
     let inferred_lifetime = !method
         && f.return_type.starts_with('&')
         && !f.return_type.contains('\'')
@@ -4889,6 +4652,7 @@ fn emit_function(
         })
         .collect();
     for s in &f.body {
+        let fields = visible_fields.as_deref();
         match &s.node {
             Stmt::Var {
                 name,
@@ -4962,7 +4726,7 @@ fn emit_function(
                 } else {
                     rendered
                 };
-                out.push_str(&format!("    println!(\"{{}}\", {rendered});\n"));
+                out.push_str(&format!("    {}\n", print_expression(e, &rendered)));
             }
             Stmt::Return(Some(e)) => {
                 let rendered =
@@ -5078,6 +4842,9 @@ fn emit_function(
                 emit_block(out, body, 2);
                 out.push_str("    }\n");
             }
+        }
+        if let (Some(fields), Stmt::Var { name, .. }) = (&mut visible_fields, &s.node) {
+            fields.retain(|field| field != name);
         }
     }
     if f.throws && matches!(f.return_type.as_str(), "void" | "()") {
@@ -5688,7 +5455,7 @@ fn emit_simple(out: &mut String, statement: &Stmt, indent: usize) {
             emit_block(out, else_body, indent + 1);
             out.push_str(&format!("{}}};\n", pad));
         }
-        Stmt::Print(e) => out.push_str(&format!("{}println!(\"{{}}\", {});\n", pad, expr(e))),
+        Stmt::Print(e) => out.push_str(&format!("{}{}\n", pad, print_expression(e, &expr(e)))),
         Stmt::Return(Some(e)) => out.push_str(&format!("{}return {};\n", pad, expr(e))),
         Stmt::Return(None) => out.push_str(&format!("{}return;\n", pad)),
         Stmt::Throw(e) => out.push_str(&format!("{}return Err({}.into());\n", pad, expr(e))),
@@ -6053,6 +5820,13 @@ fn expr(e: &Expr) -> String {
             values.iter().map(expr).collect::<Vec<_>>().join(", ")
         ),
         Expr::Spawn(value) => format!("orust_runtime::spawn({})", expr_spawn(value)),
+        // A member of the current instance is a field, even when its name
+        // matches a collection helper such as `count` or `first`.
+        Expr::Member { object, name }
+            if matches!(object.as_ref(), Expr::This) && !name.starts_with("__orust_") =>
+        {
+            format!("self.{name}")
+        }
         Expr::Member { object, name } if name == "millis" || name == "seconds" => {
             format!("orust_runtime::{}({})", name, expr(object))
         }
@@ -6389,6 +6163,17 @@ fn rust_string_literal(value: &str) -> String {
     escaped
 }
 
+// Printing a literal needs no owned String. Escape format braces before
+// constructing the Rust format string so the original text is preserved.
+fn print_expression(value: &Expr, rendered: &str) -> String {
+    if let Expr::String(text) = value {
+        let format = text.replace('{', "{{").replace('}', "}}");
+        format!("println!({});", rust_string_literal(&format))
+    } else {
+        format!("println!(\"{{}}\", {rendered});")
+    }
+}
+
 fn expr_try(e: &Expr) -> String {
     match e {
         Expr::Await(value) => match value.as_ref() {
@@ -6452,9 +6237,9 @@ fn emit_try_statement(out: &mut String, statement: &Stmt, indent: usize) {
             out.push_str(&format!("{}}};\n", pad));
         }
         Stmt::Print(value) => out.push_str(&format!(
-            "{}println!(\"{{}}\", {});\n",
+            "{}{}\n",
             pad,
-            expr_try(value)
+            print_expression(value, &expr_try(value))
         )),
         Stmt::Return(Some(value)) => out.push_str(&format!("{}return {};\n", pad, expr_try(value))),
         Stmt::Return(None) => out.push_str(&format!("{}return;\n", pad)),
@@ -6545,14 +6330,207 @@ fn emit_try_catch(
 }
 
 fn render_expr(e: &Expr, fields: Option<&[String]>) -> String {
-    let mut rendered = expr(e);
-    if let Some(fields) = fields {
-        for field in fields {
-            rendered = rendered.replace(field, &format!("self.{field}"));
+    let Some(fields) = fields.filter(|fields| !fields.is_empty()) else {
+        return expr(e);
+    };
+    let mut qualified = e.clone();
+    qualify_field_expr(&mut qualified, fields, None);
+    expr(&qualified)
+}
+
+// Qualify identifiers in the syntax tree so string literals, member names and
+// longer identifiers are never rewritten as fields.
+fn qualify_field_expr(expression: &mut Expr, fields: &[String], access: Option<&str>) {
+    match expression {
+        Expr::Name(name) if fields.contains(name) => {
+            *expression = if let Some(access) = access {
+                Expr::Name(format!("__orust_rust_expr__{access}.{name}"))
+            } else {
+                Expr::Member {
+                    object: Box::new(Expr::This),
+                    name: name.clone(),
+                }
+            };
         }
-        rendered = rendered.replace("self.self.", "self.");
+        Expr::Member { object, name }
+            if access.is_some()
+                && matches!(object.as_ref(), Expr::This)
+                && fields.contains(name) =>
+        {
+            *expression = Expr::Name(format!("__orust_rust_expr__{}.{name}", access.unwrap()));
+        }
+        Expr::Member { object, .. } | Expr::OptionalMember { object, .. } => {
+            qualify_field_expr(object, fields, access);
+        }
+        Expr::Call { callee, args } => {
+            qualify_field_expr(callee, fields, access);
+            for arg in args {
+                qualify_field_expr(arg, fields, access);
+            }
+        }
+        Expr::NewArgs { args, .. } | Expr::List(args) => {
+            for arg in args {
+                qualify_field_expr(arg, fields, access);
+            }
+        }
+        Expr::Index { object, index } => {
+            qualify_field_expr(object, fields, access);
+            qualify_field_expr(index, fields, access);
+        }
+        Expr::Slice {
+            object, start, end, ..
+        } => {
+            qualify_field_expr(object, fields, access);
+            if let Some(start) = start {
+                qualify_field_expr(start, fields, access);
+            }
+            if let Some(end) = end {
+                qualify_field_expr(end, fields, access);
+            }
+        }
+        Expr::Borrow { value, .. }
+        | Expr::Copy(value)
+        | Expr::Await(value)
+        | Expr::Spawn(value)
+        | Expr::NamedArg { value, .. } => qualify_field_expr(value, fields, access),
+        Expr::Coalesce { left, right } | Expr::Binary { left, right, .. } => {
+            qualify_field_expr(left, fields, access);
+            qualify_field_expr(right, fields, access);
+        }
+        Expr::Closure { params, body } => {
+            let visible = fields
+                .iter()
+                .filter(|field| !params.contains(field))
+                .cloned()
+                .collect::<Vec<_>>();
+            match body {
+                ClosureBody::Expr(value) => qualify_field_expr(value, &visible, access),
+                ClosureBody::Block(body) => qualify_field_statements(body, &visible, access),
+            }
+        }
+        _ => {}
     }
-    rendered
+}
+
+fn qualify_field_statements(
+    statements: &mut [orust_syntax::Spanned<Stmt>],
+    fields: &[String],
+    access: Option<&str>,
+) {
+    let mut visible = fields.to_vec();
+    for statement in statements {
+        match &mut statement.node {
+            Stmt::Var {
+                name, initializer, ..
+            } => {
+                qualify_field_expr(initializer, &visible, access);
+                visible.retain(|field| field != name);
+            }
+            Stmt::Print(value)
+            | Stmt::Expr(value)
+            | Stmt::Return(Some(value))
+            | Stmt::Throw(value) => {
+                qualify_field_expr(value, &visible, access);
+            }
+            Stmt::PatternVar {
+                initializer,
+                else_body,
+                ..
+            } => {
+                qualify_field_expr(initializer, &visible, access);
+                qualify_field_statements(else_body, &visible, access);
+            }
+            Stmt::If {
+                condition,
+                then_body,
+                else_body,
+            } => {
+                qualify_field_expr(condition, &visible, access);
+                qualify_field_statements(then_body, &visible, access);
+                qualify_field_statements(else_body, &visible, access);
+            }
+            Stmt::While { condition, body }
+            | Stmt::WhileCase {
+                value: condition,
+                body,
+                ..
+            } => {
+                qualify_field_expr(condition, &visible, access);
+                qualify_field_statements(body, &visible, access);
+            }
+            Stmt::For {
+                initializer,
+                condition,
+                step,
+                body,
+            } => {
+                let mut nested = visible.clone();
+                if let Some(initializer) = initializer {
+                    if let Stmt::Var {
+                        name, initializer, ..
+                    } = initializer.as_mut()
+                    {
+                        qualify_field_expr(initializer, &nested, access);
+                        nested.retain(|field| field != name);
+                    }
+                }
+                if let Some(condition) = condition {
+                    qualify_field_expr(condition, &nested, access);
+                }
+                if let Some(step) = step {
+                    qualify_field_expr(step, &nested, access);
+                }
+                qualify_field_statements(body, &nested, access);
+            }
+            Stmt::ForIn {
+                name,
+                iterable,
+                body,
+            }
+            | Stmt::AwaitFor {
+                name,
+                stream: iterable,
+                body,
+            } => {
+                qualify_field_expr(iterable, &visible, access);
+                let mut nested = visible.clone();
+                nested.retain(|field| field != name);
+                qualify_field_statements(body, &nested, access);
+            }
+            Stmt::TryCatch {
+                body,
+                error,
+                catch_body,
+            } => {
+                qualify_field_statements(body, &visible, access);
+                let mut nested = visible.clone();
+                nested.retain(|field| field != error);
+                qualify_field_statements(catch_body, &nested, access);
+            }
+            Stmt::Switch { value, cases } => {
+                qualify_field_expr(value, &visible, access);
+                for case in cases {
+                    let mut nested = visible.clone();
+                    nested.retain(|field| !case.bindings.contains(field));
+                    qualify_field_statements(&mut case.body, &nested, access);
+                }
+            }
+            Stmt::IfCase {
+                value,
+                bindings,
+                then_body,
+                else_body,
+                ..
+            } => {
+                qualify_field_expr(value, &visible, access);
+                let mut nested = visible.clone();
+                nested.retain(|field| !bindings.contains(field));
+                qualify_field_statements(then_body, &nested, access);
+                qualify_field_statements(else_body, &visible, access);
+            }
+            Stmt::Return(None) | Stmt::Rust(_) => {}
+        }
+    }
 }
 
 fn render_function_expr(

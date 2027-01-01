@@ -1,0 +1,41 @@
+<div class="article">
+  <p class="kicker">Project guide</p><h1>Publishing</h1>
+  <p class="lead">Build and verify toolchain archives, publish editor integrations, and deploy the documentation website.</p>
+  <h2 id="prepare">Prepare a release</h2>
+  <p>Review the working tree and select the version to release. The workspace version, runtime version, and release tag must agree. Run the checks before tagging.</p>
+  <pre data-copy><code>cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+python3 -m unittest discover -s scripts/tests
+python3 website/build.py
+python3 website/check.py</code></pre>
+  <p>Use <code>scripts/release.sh</code> to update the version, then review and commit the intended changes. Follow the <a href="{{repo}}/blob/main/docs/maintainers/releasing.md">release checklist</a> for tagging and recovery.</p>
+  <h2 id="archives">Build release archives</h2>
+  <p>Build for the current platform from the repository root. The release script packages the CLI, language server, diagnostic tools, and runtime. Use <code>--no-install</code> to leave the local installation unchanged.</p>
+  <pre data-copy><code>python3 scripts/build-release.py --no-install
+python3 scripts/smoke-release.py dist</code></pre>
+  <p>The tagged workflow builds native archives for macOS, Linux, and Windows on x86-64 and ARM64. It publishes the archives with <code>SHA256SUMS</code>. Check each job and asset before announcing a release. Test installation outside the checkout with <code>orust doctor</code> and a new project.</p>
+  <h2 id="vscode">Publish to VS Code</h2>
+  <p>Install Node.js and confirm that the Marketplace publisher matches <code>publisher</code> in <code>vscode-extension/package.json</code>. Update the extension version and review its README and included files.</p>
+  <pre data-copy><code>cd vscode-extension
+npm test
+npx @vscode/vsce package
+code --install-extension path/to/orust.vsix</code></pre>
+  <p>Use the filename printed by the packager. Open a fresh <code>.or</code> file and verify language detection, formatting, the icon, and the language server. Authenticate with the publisher account before running <code>npx @vscode/vsce publish</code>. Keep publishing tokens out of the repository.</p>
+  <p>For automated publishing, review the Marketplace's trusted publishing setup and the <a href="https://code.visualstudio.com/api/working-with-extensions/publishing-extension">official publishing guide</a>.</p>
+  <h2 id="zed">Submit to Zed</h2>
+  <p>Publish the Tree-sitter grammar and record its full commit SHA. Prepare a public extension repository with the grammar URL and revision pinned in the manifest.</p>
+  <pre data-copy><code>python3 scripts/prepare-zed-extension.py --publish \
+  --grammar-repository https://github.com/Whales-Group/tree-sitter-orust \
+  --grammar-rev FULL_40_CHARACTER_COMMIT_SHA \
+  --extension-repository https://github.com/Whales-Group/orust-zed</code></pre>
+  <p>Copy the staged <code>target/zed-publish/</code> contents to the public extension repository, commit them, and test that revision in Zed. Submit the extension as a submodule and registry entry to <a href="https://github.com/zed-industries/extensions">zed-industries/extensions</a>. Icon themes are submitted separately.</p>
+  <p>Follow the <a href="https://zed.dev/docs/extensions/publishing/publishing-guide">Zed submission guide</a> for current review requirements.</p>
+  <h2 id="pages">Publish the website</h2>
+  <p>In the repository's <strong>Settings → Pages → Build and deployment</strong>, choose <strong>GitHub Actions</strong>. Changes to the website on <code>main</code> trigger the documentation workflow. Pull requests build and validate the site without deploying.</p>
+  <pre data-copy><code>python3 website/build.py
+python3 website/check.py
+python3 -m http.server 8000 --directory website/_site</code></pre>
+  <p>Open <code>http://localhost:8000/</code> to preview locally. The workflow's <code>github-pages</code> environment reports the deployed URL. The <a href="{{repo}}/blob/main/website/README.md">website guide</a> also explains collaborator snapshots and example checks.</p>
+  <p>See the <a href="{{repo}}/blob/main/docs/maintainers/publishing.md">full publishing guide</a> for distribution details.</p>
+</div>

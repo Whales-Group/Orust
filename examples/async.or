@@ -1,9 +1,14 @@
+//! A small example of awaiting a delayed result on the current task.
+
+/// Wait briefly, then return the value used by the caller.
+/// @returns The integer result.
 Future<int> fetchValue() async {
   await Future.delayed(1.seconds);
   return 7;
 }
 
 async void main() {
+  // Awaiting drives the future to completion before the next statement.
   var value = await fetchValue();
   print(value);
   print("async work complete");

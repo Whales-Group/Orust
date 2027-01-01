@@ -1,0 +1,35 @@
+<div class="article">
+  <p class="kicker">Language guide</p><h1>Inline documentation</h1>
+  <p class="lead">Explain the intent and contract of a declaration where readers encounter it.</p>
+  <h2 id="comments">Choose a comment form</h2>
+  <p>Use <code>//</code> and <code>/* ... */</code> for implementation notes. Use <code>///</code> or <code>/** ... */</code> immediately before a declaration to document its public behavior. Use <code>//!</code> for documentation on the containing file or module.</p>
+  <pre data-copy><code>//! Currency calculations for invoices.
+
+/// Add a fee to an amount expressed in cents.
+///
+/// Keeping values in cents avoids fractional currency rounding.
+/// @param amount Original amount in cents.
+/// @param fee Fee in cents.
+/// @returns The amount including the fee.
+int totalWithFee(int amount, int fee) {
+  return amount + fee;
+}</code></pre>
+  <h2 id="attachment">How comments attach</h2>
+  <p>Place an outer documentation comment directly above the declaration it describes. A blank line separates it from the next declaration. A comment at the end of a line is retained as trailing source trivia.</p>
+  <p>Ordinary comments inside expressions and argument lists remain source metadata. They do not change ownership or execution.</p>
+  <h2 id="tags">Documentation tags</h2>
+  <p>Tags describe parameters, results, examples, and related declarations. Write the parameter name exactly as it appears in the signature. Include constraints and units where they affect callers.</p>
+  <pre data-copy><code>/// Return the number of whole seconds in a minute.
+/// @returns The constant value 60.
+int secondsPerMinute() {
+  return 60;
+}</code></pre>
+  <p>Tags inside documentation comments generally describe the API. The <code>@deprecated</code> tag can also emit Rust's deprecation attribute. Code annotations such as <code>@rustName</code> appear on declarations and can affect generated Rust. See the <a href="{{repo}}/blob/main/docs/language/annotations-vs-doc-tags.md">annotation guide</a> for the distinction.</p>
+  <h2 id="tooling">Check documentation</h2>
+  <p>The parser retains the original source and comments for tools. Run <code>orust lint src/main.or</code> to inspect documentation warnings. An unattached outer doc comment can produce <code>OR0601</code>.</p>
+  <p><code>orust emit</code> preserves ordinary comments by default. Use <code>--no-comments</code> to suppress them in emitted output. Comments do not change the compiled program's behavior.</p>
+  <pre data-copy><code>orust doc src/main.or &gt; docs.html
+orust test src/main.or --doc</code></pre>
+  <p>The first command renders a standalone HTML summary. The second checks fenced examples under <code>@example</code>. Use <code>orust doc src/main.or --rustdoc</code> to generate Rust documentation through Cargo.</p>
+  <p><a href="{{repo}}/blob/main/docs/language/comments.md">Read the full comment reference</a></p>
+</div>

@@ -1,3 +1,10 @@
-test "smoke" {
-  expect(true);
+import '../src/models/account.or' show Account;
+
+test "withdrawals must be positive and within the available balance" {
+  var account = new Account(1, "Test customer", 10000);
+
+  expect(account.canWithdraw(5000));
+  expect(account.canWithdraw(10000));
+  expect(account.canWithdraw(0) == false);
+  expect(account.canWithdraw(10001) == false);
 }

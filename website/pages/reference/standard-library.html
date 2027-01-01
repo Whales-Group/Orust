@@ -1,0 +1,39 @@
+<div class="article">
+  <p class="kicker">Reference</p><h1>Standard library</h1>
+  <p class="lead">Use the built-in math, environment, and file helpers, and reach for Cargo crates when you need a larger API.</p>
+  <h2 id="imports">Import a standard module</h2>
+  <p>Standard modules use the <code>std:</code> prefix. Select the names you need with <code>show</code> so a reader can see where each helper comes from.</p>
+  <pre data-copy data-orust-check><code>import 'std:math' show sqrt;
+import 'std:env' show cwd;
+import 'std:io' show File;
+
+void main() {
+  print(sqrt(9.0));
+  print(cwd());
+  print(File.exists("Cargo.toml"));
+}</code></pre>
+  <h2 id="math">Math</h2>
+  <p>The math module supplies floating-point helpers including <code>sqrt</code>, <code>pow</code>, <code>sin</code>, <code>cos</code>, <code>tan</code>, <code>log</code>, <code>exp</code>, <code>min</code>, <code>max</code>, <code>abs</code>, <code>floor</code>, and <code>ceil</code>. Constants include <code>pi</code> and <code>e</code>. The runtime uses Rust's floating-point operations.</p>
+  <h2 id="environment">Environment</h2>
+  <p><code>std:env</code> provides <code>args</code>, <code>get</code>, <code>set</code>, and <code>cwd</code>. Environment lookup can be absent, so handle the optional value. The current directory depends on how the process was launched.</p>
+  <pre data-copy data-orust-check><code>import 'std:env' show get;
+
+void main() {
+  var mode = get("APP_MODE") ?? "development";
+  print(mode);
+}</code></pre>
+  <p>Environment variables may contain secrets. Avoid printing their values in logs or error reports.</p>
+  <h2 id="io">Files and paths</h2>
+  <p><code>std:io</code> exposes <code>File</code> and <code>Path</code>. File helpers include existence checks, reading text, writing text, and appending text. Read and write operations can fail because of permissions, missing files, or other operating-system errors.</p>
+  <pre data-copy data-orust-check><code>import 'std:io' show File, Path;
+
+void main() {
+  var path = "reports/summary.txt";
+  var name = Path.fileName(copy path) ?? "unknown";
+  print(name);
+  print(File.exists(path));
+}</code></pre>
+  <p>Path helpers also include <code>parent</code> and <code>fileName</code>, which may return no value. Check the <a href="{{repo}}/blob/main/crates/orust-runtime/README.md">runtime reference</a> for the Rust signatures and error types.</p>
+  <h2 id="external">Beyond built-in helpers</h2>
+  <p>Add a Cargo crate with <code>orust add</code> and use a Rust import or adapter module. The <a href="{{base}}interop/">interoperability guide</a> explains how to keep the boundary explicit.</p>
+</div>

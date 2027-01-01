@@ -1,0 +1,55 @@
+<div class="article">
+  <p class="kicker">Language guide</p><h1>Errors and results</h1>
+  <p class="lead">Describe failures in an API, handle them at the right boundary, and distinguish recoverable errors from panics.</p>
+  <h2 id="declare">Declare an error</h2>
+  <p>An <code>error</code> declaration describes a failure. A function that can produce it declares a <code>throws</code> clause. The generated Rust uses a <code>Result</code> with the declared error type or the ORust runtime error type.</p>
+  <pre data-copy><code>error Missing { String path }
+
+String load(String path) throws Missing {
+  if (path == "") {
+    throw new Missing(path);
+  }
+  return path;
+}</code></pre>
+  <p>Use a meaningful error name and include the context a caller needs to decide what to do next. Export the error when callers in other modules need it.</p>
+  <h2 id="variants">Represent several failures</h2>
+  <p>An error can define variants when callers need to distinguish several cases. Keep each variant's data small and relevant to recovery.</p>
+  <pre data-copy><code>error ParseError {
+  Missing(String path) =&gt; "missing";
+  Invalid(String path) =&gt; "invalid";
+}
+
+String parse(String path) throws ParseError {
+  if (path == "") {
+    throw new ParseError.Missing(path);
+  }
+  return path;
+}</code></pre>
+  <h2 id="handle">Handle a failure</h2>
+  <p>Use <code>try</code> and <code>catch</code> around an operation whose failure can be handled locally. In a throwing function, failures can also propagate to the caller. Async throwing calls follow the same principle after awaiting.</p>
+  <pre data-copy data-orust-check><code>error Missing { String path }
+
+Future&lt;String&gt; load(String path) async throws Missing {
+  if (path == "") {
+    throw new Missing(path);
+  }
+  return path;
+}
+
+async void main() {
+  try {
+    var contents = await load("notes.txt");
+    print(contents);
+  } catch (error) {
+    print("Could not load the path");
+  }
+}</code></pre>
+  <h2 id="boundaries">Choose a recovery boundary</h2>
+  <ul>
+    <li>Validate user input before beginning work that changes persistent state.</li>
+    <li>Handle an expected failure where you can retry, ask for a new input, or choose a fallback.</li>
+    <li>Preserve useful context when passing an error to a higher layer. Avoid logging secrets or full credentials.</li>
+    <li>Test both success and failure paths using the <a href="{{base}}testing/">testing guide</a>.</li>
+  </ul>
+  <p>Runtime panics can still occur for invalid operations such as out-of-range indexing. The <a href="{{base}}diagnostics/">diagnostics guide</a> explains the codes used to report them.</p>
+</div>

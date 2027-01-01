@@ -1,0 +1,28 @@
+<div class="article">
+  <p class="kicker">Getting started</p><h1>Getting started</h1>
+  <p class="lead">Install the ORust tools, create a project, and run it with Cargo.</p>
+  <h2 id="requirements">Requirements</h2>
+  <p>Building ORust programs requires Rust and Cargo. The binary installer preserves a working toolchain and installs stable Rust through <a href="https://rustup.rs/">rustup</a> when needed. An internet connection is required. Windows may also need the <a href="https://rust-lang.github.io/rustup/installation/windows-msvc.html">MSVC C++ Build Tools</a>.</p>
+  <h2 id="install">Install a release</h2>
+  <p>On macOS or Linux, use the installer from the repository. It downloads a release and checks the archive against its SHA-256 checksum.</p>
+  <pre data-copy><code>curl --proto '=https' --tlsv1.2 -sSf \
+  https://raw.githubusercontent.com/Whales-Group/Orust/main/scripts/install-binary.sh | bash</code></pre>
+  <p>On Windows, open PowerShell and run</p>
+  <pre data-copy><code>irm https://raw.githubusercontent.com/Whales-Group/Orust/main/scripts/install.ps1 | iex</code></pre>
+  <p>To manage Rust yourself, set <code>ORUST_INSTALL_RUST=0</code> before running the installer. In PowerShell, use <code>$env:ORUST_INSTALL_RUST = '0'</code>. You will need a working Rust toolchain to build programs.</p>
+  <p>These commands require a published GitHub release for your platform. Review the <a href="{{repo}}/releases">release assets</a> and installer scripts before running them. If no release is available, build from source using the <a href="{{base}}contributing/">contributor guide</a>.</p>
+  <h2 id="path">Check your PATH</h2>
+  <p>The installer places the tools in <code>~/.orust/bin</code>. Open a new terminal, then verify</p>
+  <pre data-copy><code>orust --version
+orust doctor</code></pre>
+  <p>For a temporary macOS or Linux shell session, run</p>
+  <pre data-copy><code>export PATH="$HOME/.orust/bin:$PATH"</code></pre>
+  <p>For the current PowerShell session, run</p>
+  <pre data-copy><code>$env:Path = "$HOME\.orust\bin;$env:Path"</code></pre>
+  <h2 id="first-project">Create your first project</h2>
+  <pre data-copy><code>orust new hello-orust
+cd hello-orust
+orust run</code></pre>
+  <p>Edit <code>src/main.or</code> and run again. ORust generates Rust under <code>target/rust/</code> and invokes Cargo to compile it.</p>
+  <div class="next"><span>Continue reading</span><a href="{{base}}language/">Language guide →</a></div>
+</div>

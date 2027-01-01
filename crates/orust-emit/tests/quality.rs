@@ -120,7 +120,31 @@ fn preserves_escaped_quotes_in_rust_attributes_and_strings() {
     .unwrap();
     let output = orust_emit::emit(&program);
     assert!(output.contains("#[cfg(feature = \"tokio\")]"));
-    assert!(output.contains("println!(\"{}\", \"say \\\"hi\\\"\".to_string())"));
+    assert!(output.contains("println!(\"say \\\"hi\\\"\")"));
+}
+
+#[test]
+fn prints_literals_without_allocating_or_interpreting_braces() {
+    let program = orust_syntax::parse(r#"void main() { print("value: {name} and }"); }"#).unwrap();
+    let output = orust_emit::emit(&program);
+    assert!(output.contains(r#"println!("value: {{name}} and }}");"#));
+    assert!(!output.contains(".to_string()"));
+}
+
+#[test]
+fn qualifies_only_field_identifiers_without_rewriting_literals_or_shadowed_names() {
+    let program = orust_syntax::parse(
+        r#"class Counter {
+            int a = 1;
+            int read(int a) { return a; }
+            void show() { print("a value"); print(a); }
+        }"#,
+    )
+    .unwrap();
+    let output = orust_emit::emit(&program);
+    assert!(output.contains("return a;"), "{output}");
+    assert!(output.contains("println!(\"a value\");"), "{output}");
+    assert!(output.contains("println!(\"{}\", self.a);"), "{output}");
 }
 
 #[test]

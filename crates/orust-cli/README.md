@@ -25,4 +25,4 @@ orust update [--offline]
 ```
 
 The CLI uses the ORust parser, emitter, diagnostics, and runtime crates. See
-the [main ORust README](../../README.md) and [CLI documentation](../../docs/modules.md).
+the [main ORust README](../../README.md) and [CLI documentation](../../docs/language/modules.md).

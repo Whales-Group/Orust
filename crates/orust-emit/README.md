@@ -9,5 +9,5 @@ runtime calls, comments, and source spans.
 Generated output is intended to be compiled by Cargo and `rustc`; the emitter
 does not replace Rust's type checker or borrow checker.
 
-See [Rust/ORust interoperability](../../docs/rust-orust-interop-tags.md) and
+See [Rust/ORust interoperability](../../docs/language/rust-orust-interop-tags.md) and
 the [main README](../../README.md).

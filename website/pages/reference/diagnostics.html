@@ -1,0 +1,24 @@
+<div class="article">
+  <p class="kicker">Reference</p><h1>Diagnostics</h1>
+  <p class="lead">Read an error code, locate the relevant source, and trace the problem through generated Rust when needed.</p>
+  <h2 id="read">Read a diagnostic</h2>
+  <p>Diagnostics can include a code and a source span. The language server can underline corresponding text in the editor, and a missing token may be marked at the position where it belongs. Some Rust diagnostics cannot be mapped to an exact ORust location, especially in multi-file projects.</p>
+  <pre data-copy><code>orust check src/main.or
+orust explain OR0005</code></pre>
+  <h2 id="ownership">Moved values and borrows</h2>
+  <p><code>OR0001</code> describes a moved value. If a function only needs to read a value, borrow it with <code>lend</code>. Use <code>copy</code> when a clone is appropriate. <code>OR0002</code> indicates conflicting borrows, so check where each borrow is last used.</p>
+  <pre data-copy data-orust-check><code>void main() {
+  var first = "hello";
+  var second = copy first;
+  print(first);
+  print(second);
+}</code></pre>
+  <h2 id="async">Await outside an async function</h2>
+  <p><code>OR0006</code> means an <code>await</code> appeared in a synchronous function. Mark the function <code>async</code> and propagate the future to its caller.</p>
+  <h2 id="rust">Inspect generated Rust</h2>
+  <p>Run <code>orust emit src/main.or</code> to inspect the translation. A successful parse does not guarantee that Rust's type, lifetime, and trait checks will succeed. The generated project is under <code>target/rust/</code>.</p>
+  <p>For an unmapped error, inspect the corresponding generated declaration and compare its types and ownership with the source. The <a href="{{base}}rustplain/">Rustplain guide</a> explains how to inspect Cargo diagnostics.</p>
+  <h2 id="report">Report a problem</h2>
+  <p>Include the smallest source file that reproduces the issue, the diagnostic code, and the output of <code>orust doctor</code> in a <a href="{{repo}}/issues">GitHub issue</a>. Remove secrets from any source or logs you share.</p>
+  <p><a href="{{repo}}/blob/main/docs/tooling/diagnostics.md">Read the full diagnostic examples</a></p>
+</div>

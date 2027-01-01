@@ -1,0 +1,10 @@
+/// A ledger entry recording money movement for one account.
+export class Transaction {
+  int id;
+  int accountId;
+  String kind;
+  int amountCents;
+  String memo;
+
+  Transaction(this.id, this.accountId, this.kind, this.amountCents, this.memo);
+}

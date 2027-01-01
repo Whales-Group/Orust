@@ -1,3 +1,9 @@
+//! Runtime helpers used by Rust generated from ORust programs.
+//!
+//! The compiler emits calls into this crate for operations that need shared
+//! behavior, including tasks, channels, duration helpers and diagnostics.
+//! Tokio and futures are re-exported for generated code and Rust integrations.
+
 pub use async_trait;
 pub use futures;
 pub use futures::StreamExt;
@@ -5,8 +11,12 @@ use std::pin::Pin;
 use std::sync::Arc;
 pub use tokio;
 
+/// A pinned, owned stream that can be moved between executor threads.
 pub type Stream<T> = Pin<Box<dyn futures::Stream<Item = T> + Send>>;
 
+/// Map a runtime panic message to the closest ORust diagnostic code.
+///
+/// Unknown messages receive the generic `OR0099` code.
 pub fn runtime_error_code(message: &str) -> &'static str {
     if message.contains("out of range for a List") {
         "OR0010"
@@ -27,6 +37,7 @@ pub fn runtime_error_code(message: &str) -> &'static str {
     }
 }
 
+/// Translate common Rust panic messages into ORust terminology.
 pub fn friendly_panic_message(message: &str) -> String {
     if let Some(rest) = message.strip_prefix("byte index ") {
         if let Some(index) = rest.split_whitespace().next() {
@@ -42,6 +53,10 @@ pub fn friendly_panic_message(message: &str) -> String {
     message.into()
 }
 
+/// Install the process-wide ORust panic reporter.
+///
+/// Set `ORUST_BACKTRACE` to include the panic location. Installing this hook
+/// replaces the previous process-wide panic hook.
 pub fn install_panic_hook() {
     std::panic::set_hook(Box::new(|panic| {
         let message = panic
@@ -68,6 +83,13 @@ pub fn install_panic_hook() {
     }));
 }
 
+/// Format an optional value using ORust's `null` spelling for missing values.
+///
+/// ```
+/// use orust_runtime::display_option;
+/// assert_eq!(display_option(&Some(42)), "42");
+/// assert_eq!(display_option::<i32>(&None), "null");
+/// ```
 pub fn display_option<T: std::fmt::Display>(value: &Option<T>) -> String {
     match value {
         Some(value) => value.to_string(),
@@ -75,11 +97,18 @@ pub fn display_option<T: std::fmt::Display>(value: &Option<T>) -> String {
     }
 }
 
+/// A bounded Tokio channel with a shared receiver.
+///
+/// Clones share the same receiver, so each message is received once. Sending
+/// waits when the buffer is full.
 pub struct Channel<T> {
     sender: tokio::sync::mpsc::Sender<T>,
     receiver: Arc<tokio::sync::Mutex<tokio::sync::mpsc::Receiver<T>>>,
 }
 
+/// Create a channel with the given buffer capacity.
+///
+/// Tokio requires a capacity greater than zero and panics otherwise.
 pub fn channel<T: Send + 'static>(capacity: usize) -> Channel<T> {
     let (sender, receiver) = tokio::sync::mpsc::channel(capacity);
     Channel {
@@ -98,6 +127,7 @@ impl<T: Send + 'static> Clone for Channel<T> {
 }
 
 impl<T: Send + 'static> Channel<T> {
+    /// Wait for space in the buffer and send a value.
     pub async fn send(&self, value: T) -> Result<(), Error> {
         self.sender
             .send(value)
@@ -105,17 +135,21 @@ impl<T: Send + 'static> Channel<T> {
             .map_err(|_| Error::new("channel receiver was dropped"))
     }
 
+    /// Wait for the next value, sharing access with other channel clones.
     pub async fn recv(&self) -> Option<T> {
         self.receiver.lock().await.recv().await
     }
 }
 pub use tokio::time::{sleep, Duration};
 
+/// The runtime error message used by generated `throws` functions.
 #[derive(Debug)]
 pub struct Error {
+    /// Human-readable description of the failure.
     pub message: String,
 }
 impl Error {
+    /// Construct an error from a message.
     pub fn new(message: impl Into<String>) -> Self {
         Self {
             message: message.into(),
@@ -132,21 +166,29 @@ where
     }
 }
 
+/// A handle to a future running on the Tokio executor.
 pub struct Task<T>(tokio::task::JoinHandle<T>);
 impl<T> Task<T> {
+    /// Wait for the task and translate a join failure into an ORust error.
     pub async fn await_task(self) -> Result<T, Error> {
         self.0.await.map_err(|error| Error::new(error.to_string()))
     }
 }
+/// Spawn a future on the current Tokio runtime.
+///
+/// The future and its output must be `Send + 'static`. Calling this function
+/// outside a Tokio runtime panics.
 pub fn spawn<T: Send + 'static>(
     future: impl std::future::Future<Output = T> + Send + 'static,
 ) -> Task<T> {
     Task(tokio::spawn(future))
 }
 
+/// Convert milliseconds to a duration.
 pub fn millis(value: u64) -> Duration {
     Duration::from_millis(value)
 }
+/// Convert seconds to a duration.
 pub fn seconds(value: u64) -> Duration {
     Duration::from_secs(value)
 }
@@ -269,6 +311,10 @@ pub mod std_io {
     }
 }
 
+/// Convert a signed ORust list index to a Rust index.
+///
+/// Panics with an ORust list error when the index is negative or outside
+/// `0..length`.
 pub fn checked_index(index: i64, length: usize) -> usize {
     if index < 0 || index as usize >= length {
         panic!(

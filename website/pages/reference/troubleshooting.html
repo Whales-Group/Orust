@@ -1,0 +1,24 @@
+<div class="article">
+  <p class="kicker">Reference</p><h1>Troubleshooting</h1>
+  <p class="lead">Find the failing layer, collect useful details, and recover from common installation and build problems.</p>
+  <h2 id="doctor">Start with the toolchain</h2>
+  <pre data-copy><code>orust --version
+orust doctor
+rustc --version
+cargo --version</code></pre>
+  <p>If a command is missing, open a new terminal after installation. On macOS and Linux, check <code>~/.orust/bin</code> and <code>~/.cargo/bin</code> on PATH. In PowerShell, inspect <code>$env:Path</code>. See the <a href="{{base}}start/">installation guide</a> for temporary PATH commands.</p>
+  <h2 id="rustup">Rust is installed but unavailable</h2>
+  <p>For rustup-managed installations, run <code>rustup show</code> to inspect the active toolchain. A project can select a different toolchain through its configuration. Install the required toolchain or correct the project override before rebuilding.</p>
+  <h2 id="linker">Linker or SDK errors</h2>
+  <p>Rust also needs a platform linker. On Windows, install the appropriate MSVC C++ Build Tools and Windows SDK using the <a href="https://rust-lang.github.io/rustup/installation/windows-msvc.html">Rust prerequisite guide</a>. On macOS, check the Xcode command-line tools. On Linux, consult your distribution's development-tool packages.</p>
+  <h2 id="build">Build or dependency failures</h2>
+  <pre data-copy><code>orust check src/main.or
+orust emit src/main.or
+orust fetch</code></pre>
+  <p>Check the first diagnostic before following later errors. Confirm that Cargo can access the registry and that dependency versions and features in <code>Cargo.toml</code> are correct. Offline builds require cached dependencies.</p>
+  <h2 id="editor">The editor shows Unknown</h2>
+  <p>Confirm the file ends in <code>.or</code> and the editor extension is installed and enabled. Check that <code>orust-lsp</code> is visible to the editor process. Restart the editor after changing PATH. Zed development extensions also require the prepared grammar manifest.</p>
+  <p>Follow the <a href="{{base}}editors/">editor setup guide</a> for each editor's configuration and icon theme instructions.</p>
+  <h2 id="report">Share a reproducible report</h2>
+  <p>Include the ORust and Rust versions, operating system and architecture, the command, and a minimal source file. Remove credentials and private paths from logs before opening a <a href="{{repo}}/issues">GitHub issue</a>.</p>
+</div>

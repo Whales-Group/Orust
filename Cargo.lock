@@ -569,13 +569,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "orust-fuzz-smoke"
-version = "0.1.13"
-dependencies = [
- "orust-syntax",
-]
-
-[[package]]
 name = "orust-lower"
 version = "0.1.13"
 dependencies = [

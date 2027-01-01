@@ -1,0 +1,11 @@
+import 'account.or' show Account;
+import 'transaction.or' show Transaction;
+
+/// A bank with its accounts and transaction ledger.
+export class Bank {
+  String name;
+  List<Account> accounts;
+  List<Transaction> transactions;
+
+  Bank(this.name, this.accounts, this.transactions);
+}

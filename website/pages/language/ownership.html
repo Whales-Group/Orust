@@ -1,0 +1,39 @@
+<div class="article">
+  <p class="kicker">Language guide</p><h1>Ownership and cleanup</h1>
+  <p class="lead">Understand when a value moves, when it is borrowed, and when its resources are released.</p>
+  <h2 id="moves">Moves and copies</h2>
+  <p>ORust follows Rust ownership rules. Assigning an owned value can move it to the new binding, leaving the original unavailable. For a type that supports cloning, use <code>copy</code> when both bindings need their own value.</p>
+  <pre data-copy data-orust-check><code>void main() {
+  var name = "Ada";
+  var duplicate = copy name;
+  print(name);
+  print(duplicate);
+}</code></pre>
+  <p>Primitive values may implement Rust's <code>Copy</code> trait. The compiler and Rust type checker determine which operations are valid for each type.</p>
+  <h2 id="borrowing">Borrowing a value</h2>
+  <p>Use <code>lend</code> to let a function read a value without taking ownership. A mutable borrow uses <code>lend mut</code> and must obey Rust's exclusive-access rules.</p>
+  <pre data-copy data-orust-check><code>String shout(lend String value) {
+  return value.toUpperCase();
+}
+
+void main() {
+  var message = "hello";
+  print(shout(lend message));
+  print(message);
+}</code></pre>
+  <p>The caller can use <code>message</code> after the call because the function only borrowed it. If a function returns a borrow, its lifetime must be tied to an input that lives long enough.</p>
+  <h2 id="cleanup">Cleanup with on drop</h2>
+  <p>A class can define one <code>on drop</code> block. It runs when the owned value is dropped. Local values are normally dropped in reverse declaration order as their scopes end.</p>
+  <pre data-copy data-orust-check><code>class Guard {
+  String name;
+  Guard(this.name);
+  on drop { print(name); }
+}
+
+void main() {
+  var guard = new Guard("closed");
+  drop guard;
+}</code></pre>
+  <p>Explicit <code>drop guard</code> consumes the value. Cleanup cannot await asynchronous work. Expose an explicit method for cleanup that needs to be awaited before the value goes out of scope.</p>
+  <p><a href="{{repo}}/blob/main/docs/language/drop.md">Read the full cleanup notes</a></p>
+</div>

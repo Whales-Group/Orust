@@ -1,0 +1,33 @@
+import 'models/bank.or' show Bank;
+
+/// Prints account balances and transaction history for a bank.
+export void printReport(lend Bank bank) {
+  print(bank.name);
+  print("================");
+  print("Accounts");
+
+  for (var account in bank.accounts) {
+    print("----------------");
+    print("Account:");
+    print(account.id);
+    print("Owner:");
+    print(account.owner);
+    print("Balance (cents):");
+    print(account.balanceCents);
+    print("Can withdraw 5000 cents:");
+    print(account.canWithdraw(5000));
+  }
+
+  print("================");
+  print("Recent transactions");
+
+  for (var transaction in bank.transactions) {
+    print("----------------");
+    print(transaction.kind);
+    print("Account:");
+    print(transaction.accountId);
+    print("Amount (cents):");
+    print(transaction.amountCents);
+    print(transaction.memo);
+  }
+}

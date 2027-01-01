@@ -1,0 +1,49 @@
+<div class="article">
+  <p class="kicker">Language guide</p><h1>Language guide</h1>
+  <p class="lead">A tour of the constructs you will use when writing ORust.</p>
+  <h2 id="classes">Classes and methods</h2>
+  <p>Declare fields and methods in a class. Create an instance with <code>new</code> and call its methods with dot syntax.</p>
+  <pre data-copy data-orust-check><code>class Counter {
+  int value = 0;
+
+  void increment() {
+    value = value + 1;
+  }
+}
+
+void main() {
+  var counter = new Counter();
+  counter.increment();
+  print(counter.value);
+}</code></pre>
+  <h2 id="ownership">Ownership and borrowing</h2>
+  <p>ORust uses Rust ownership rules. Use <code>lend</code> for a borrow, <code>lend mut</code> for a mutable borrow, and <code>copy</code> when an owned clone is intended. See the <a href="{{repo}}/blob/main/docs/language/drop.md">ownership and cleanup guide</a> for details.</p>
+  <h2 id="records">Records</h2>
+  <pre data-copy data-orust-check><code>void main() {
+  ({int age, String name}) user = (age: 36, name: "Ada");
+  print(user.name);
+}</code></pre>
+  <h2 id="async">Async functions</h2>
+  <p>Async code uses Tokio and follows Rust's <code>Send</code> and <code>'static</code> requirements.</p>
+  <pre data-copy data-orust-check><code>Future&lt;int&gt; fetchValue() async {
+  await Future.delayed(1.seconds);
+  return 7;
+}
+
+async void main() {
+  var value = await fetchValue();
+  print(value);
+}</code></pre>
+  <h2 id="rust">Rust interoperability</h2>
+  <p>Add dependencies to <code>Cargo.toml</code> or use <code>orust add</code>. A Rust import and block let you call a Rust API directly.</p>
+  <pre data-copy data-orust-check data-orust-deps="serde_json@1"><code>rust use serde_json::json;
+
+void main() {
+  rust {
+    let value = json!({ "language": "ORust" });
+    println!("{}", value["language"]);
+  }
+}</code></pre>
+  <p>For this example, run <code>orust add serde_json@1</code>. See <a href="{{repo}}/blob/main/docs/language/modules.md">modules</a> and the <a href="{{repo}}/blob/main/docs/language/rust-orust-interop-tags.md">full interoperability reference</a>.</p>
+  <div class="next"><span>Continue reading</span><a href="{{base}}types/">Types and patterns →</a></div>
+</div>

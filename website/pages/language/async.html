@@ -1,0 +1,31 @@
+<div class="article">
+  <p class="kicker">Language guide</p><h1>Async and tasks</h1>
+  <p class="lead">Run asynchronous work on Tokio while keeping ownership and task boundaries explicit.</p>
+  <h2 id="futures">Futures are lazy</h2>
+  <p>Calling an async function creates a future. Its body starts when the future is awaited or spawned. Awaiting runs the future on the current task and returns its result.</p>
+  <pre data-copy data-orust-check><code>async Future&lt;int&gt; load() { return 42; }
+
+async void main() {
+  var answer = await load();
+  print(answer);
+}</code></pre>
+  <p>An async entry point is emitted with Tokio's main attribute. A future that is created and immediately dropped does not perform its work.</p>
+  <h2 id="tasks">Spawned tasks</h2>
+  <p><code>spawn</code> schedules a future on Tokio and returns a task handle. Spawned futures and their captured values must satisfy <code>Send + 'static</code>. Await the handle to observe completion or a join failure.</p>
+  <pre data-copy data-orust-check><code>async Future&lt;int&gt; work() { return 7; }
+
+async void main() {
+  var task = spawn(work());
+  // The result represents the task's value or a join error.
+  var result = await task;
+}</code></pre>
+  <p>Check the <a href="{{repo}}/blob/main/docs/language/async.md">async semantics</a> for the error and ownership behavior of task handles.</p>
+  <h2 id="time">Time and coordination</h2>
+  <p>Duration helpers such as <code>100.millis</code> and <code>1.seconds</code> work with <code>Future.delayed</code>. <code>Future.wait</code> coordinates collections of futures and <code>Future.any</code> selects the first completed future.</p>
+  <pre data-copy data-orust-check><code>async void main() {
+  await Future.delayed(100.millis);
+  print("ready");
+}</code></pre>
+  <h2 id="streams">Streams and channels</h2>
+  <p>Use <code>await for</code> to consume a stream as values arrive. Bounded channels provide backpressure when their buffer fills. Rust's executor and lifetime constraints also apply when values cross task boundaries.</p>
+</div>

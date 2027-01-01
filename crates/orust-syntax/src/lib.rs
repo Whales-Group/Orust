@@ -1,11 +1,20 @@
+//! Parser and source model for ORust.
+//!
+//! Use [`parse`] for a source-preserving syntax tree and [`format_source`]
+//! for the same conservative formatting used by the CLI and language server.
+
 use std::fmt;
 
+/// Half-open byte offsets into the original UTF-8 source.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Span {
+    /// Offset of the first byte.
     pub start: usize,
+    /// Offset immediately after the last byte.
     pub end: usize,
 }
 
+/// A syntax node together with its location in the source.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Spanned<T> {
     pub node: T,
@@ -311,6 +320,7 @@ pub struct Lint {
     pub span: Span,
 }
 
+/// A parsed source file, including comments and original source text.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Program {
     /// The original source, retained so tools can implement lossless modes.
@@ -488,6 +498,9 @@ impl Program {
 /// Indent existing ORust lines by delimiter depth and remove trailing horizontal
 /// whitespace. Preserve line endings, blank lines, and multiline literals,
 /// comments and embedded Rust verbatim.
+///
+/// If lexing fails, the original source is returned unchanged. This formatter
+/// does not reflow expressions or split single-line blocks.
 pub fn format_source(source: &str) -> String {
     let Ok(lexed) = lex(source) else {
         return source.to_owned();
@@ -1026,6 +1039,15 @@ impl fmt::Display for ParseError {
 }
 impl std::error::Error for ParseError {}
 
+/// Parse an ORust source file and collect its documentation lints.
+///
+/// Syntax errors include a byte span into the supplied source. Successful
+/// parsing does not imply that the generated Rust passes type checking.
+///
+/// ```
+/// let program = orust_syntax::parse("void main() {}").unwrap();
+/// assert_eq!(program.lossless_source(), "void main() {}");
+/// ```
 pub fn parse(source: &str) -> Result<Program, ParseError> {
     let lexed = lex(source)?;
     let mut program = Parser {
