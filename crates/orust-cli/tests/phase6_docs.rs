@@ -46,7 +46,7 @@ fn doctest_errors_map_to_doc_comment_lines() {
     let binary = env!("CARGO_BIN_EXE_orust");
     let source = fixture("phase6-doc-error.or");
     let output = Command::new(binary)
-        .args(["test", &source, "--doc"])
+        .args(["test", &source, "--doc", "--offline"])
         .output()
         .unwrap();
     assert!(!output.status.success());
@@ -161,6 +161,18 @@ fn phase6_acceptance_program_and_doctest_compile() {
         String::from_utf8_lossy(&docs.stdout),
         format!("ok: 1 documentation test(s) in {source}\n")
     );
+    let workspace_lock = std::fs::read_to_string(format!("{workspace}/Cargo.lock")).unwrap();
+    let example_lock =
+        std::fs::read_to_string(format!("{workspace}/target/orust-doc-tests/0/Cargo.lock"))
+            .unwrap();
+    let package = |lock: &str| {
+        lock.split("[[package]]")
+            .find(|entry| entry.contains("name = \"pin-project-lite\""))
+            .and_then(|entry| entry.lines().find(|line| line.starts_with("version = ")))
+            .map(str::to_owned)
+            .unwrap()
+    };
+    assert_eq!(package(&workspace_lock), package(&example_lock));
 }
 
 #[test]

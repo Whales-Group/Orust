@@ -8,6 +8,12 @@ on:
   schedule:
     - cron: "17 2 * * *"
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      release_tag:
+        description: Tag to build and publish
+        required: true
+        type: string
 
 env:
   CARGO_TERM_COLOR: always
@@ -17,6 +23,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
@@ -45,7 +53,7 @@ jobs:
         run: python3 -m unittest discover -s scripts/tests
 
   benchmarks:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && !startsWith(inputs.release_tag, 'v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -54,7 +62,7 @@ jobs:
         run: cargo bench --workspace
 
   release-binaries:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || startsWith(inputs.release_tag, 'v')
     needs: verify
     strategy:
       fail-fast: false
@@ -81,6 +89,8 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -89,8 +99,10 @@ jobs:
           targets: ${{ matrix.target }}
       - name: Verify release tag matches workspace version
         shell: bash
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
-          expected="${GITHUB_REF_NAME#v}"
+          expected="${RELEASE_TAG#v}"
           actual="$(cargo pkgid -p orust-cli | sed -E 's/.*[@#]//')"
           runtime_actual="$(cargo pkgid -p orust-runtime | sed -E 's/.*[@#]//')"
           printf 'expected=%s cli=%s runtime=%s\n' "${expected}" "${actual}" "${runtime_actual}"
@@ -110,7 +122,7 @@ jobs:
           if-no-files-found: error
 
   release-checksums:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || startsWith(inputs.release_tag, 'v')
     needs: release-binaries
     runs-on: ubuntu-latest
     steps:
@@ -128,7 +140,7 @@ jobs:
           path: release-assets/SHA256SUMS
 
   github-release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || startsWith(inputs.release_tag, 'v')
     needs: [release-binaries, release-checksums]
     permissions:
       contents: write
@@ -146,5 +158,6 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
           generate_release_notes: true
           files: release-assets/**/*

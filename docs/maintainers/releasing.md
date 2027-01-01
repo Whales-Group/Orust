@@ -4,10 +4,30 @@ Use [the publishing guide](publishing.md) for build commands, platform targets,
 installers, and marketplace submission instructions. This page describes the
 release checks and recovery process.
 
+## Automated release
+
+In GitHub, open **Actions → Prepare and publish release → Run workflow**.
+Select `main` and choose a patch, minor, or major increment. The workflow
+updates the workspace and local crate versions, refreshes `Cargo.lock`, runs
+formatting and workspace tests, then commits and tags the release. It pushes
+the commit and tag together and calls the CI release workflow to build and
+publish the platform archives.
+
+The workflow needs permission to push to `main` and create tags. Branch
+protection may prevent the push. In that case, prepare the version change in
+a pull request, merge it, and create the matching tag through your approved
+release process. The automation does not bypass branch protection.
+
+Watch the workflow in **Actions** and verify the archives and `SHA256SUMS` on
+the release page. If publishing fails after the tag was pushed, rerun the
+failed jobs. For a code fix, prepare a new version instead of moving the tag.
+
 ## Prepare a version
 
 The workspace version lives in the root `Cargo.toml`. The CLI and runtime must
 share that version. Release tags use the form `vX.Y.Z`.
+
+For a manual release, use the following steps.
 
 1. Review the working tree with `git status`. Keep unrelated changes out of the release.
 2. Run the checks below and resolve failures before tagging.

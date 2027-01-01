@@ -2,6 +2,8 @@
   <p class="kicker">Project guide</p><h1>Publishing</h1>
   <p class="lead">Build and verify toolchain archives, publish editor integrations, and deploy the documentation website.</p>
   <h2 id="prepare">Prepare a release</h2>
+  <p>For an automated release, open <strong>Actions → Prepare and publish release → Run workflow</strong>. Select <code>main</code> and choose a patch, minor, or major increment. The workflow validates the version change, pushes the commit and tag, then calls the binary release workflow.</p>
+  <p>The workflow needs permission to push to <code>main</code> and create tags. If branch protection blocks the push, follow the <a href="{{repo}}/blob/main/docs/maintainers/releasing.md">manual release process</a> through a pull request.</p>
   <p>Review the working tree and select the version to release. The workspace version, runtime version, and release tag must agree. Run the checks before tagging.</p>
   <pre data-copy><code>cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings

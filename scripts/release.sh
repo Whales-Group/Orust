@@ -93,28 +93,11 @@ esac
     exit 2
 }
 
-replace_versions() {
-    local file="$1"
-    local temporary="${file}.orust-release-tmp"
-    sed -E "s/version = \"[0-9]+\\.[0-9]+\\.[0-9]+\"/version = \"${NEW_VERSION}\"/g" "${file}" > "${temporary}"
-    mv "${temporary}" "${file}"
-}
-
-temporary="Cargo.toml.orust-release-tmp"
-awk -v version="${NEW_VERSION}" '
-    BEGIN { changed = 0 }
-    !changed && $0 ~ /^version = "[^"]*"$/ {
-        print "version = \"" version "\""
-        changed = 1
-        next
-    }
-    { print }
-' Cargo.toml > "${temporary}"
-mv "${temporary}" Cargo.toml
-
-while IFS= read -r -d '' manifest; do
-    replace_versions "${manifest}"
-done < <(find crates -name Cargo.toml -print0)
+# Only workspace and local crate dependency versions are changed.
+command -v python3 >/dev/null || { printf '%s\n' 'error: python3 is required' >&2; exit 1; }
+python3 scripts/bump-version.py "${CURRENT_VERSION}" "${NEW_VERSION}"
+# Refresh workspace entries in Cargo.lock while preserving external versions.
+cargo update --workspace
 
 if [[ "${CHECK}" -eq 1 ]]; then
     cargo fmt --all
@@ -125,7 +108,7 @@ printf 'ORust version: %s -> %s\n' "${CURRENT_VERSION}" "${NEW_VERSION}"
 printf 'Updated workspace and internal crate dependency versions.\n'
 
 if [[ "${COMMIT}" -eq 1 ]]; then
-    git add Cargo.toml Cargo.lock
+    git add Cargo.toml Cargo.lock tests/projects/rust-consumer/Cargo.lock
     while IFS= read -r -d '' manifest; do
         git add "${manifest}"
     done < <(find crates -name Cargo.toml -print0)

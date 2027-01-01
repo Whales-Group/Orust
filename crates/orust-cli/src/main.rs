@@ -278,7 +278,7 @@ fn eject_project(source_path: &str, output_dir: &std::path::Path) -> Result<(), 
     Ok(())
 }
 
-fn run_doc_tests(source_path: &str) -> Result<usize, String> {
+fn run_doc_tests(source_path: &str, offline: bool) -> Result<usize, String> {
     let source = fs::read_to_string(source_path).map_err(|error| error.to_string())?;
     let program = parse(&source).map_err(|error| error.to_string())?;
     let mut count = 0;
@@ -321,6 +321,7 @@ fn run_doc_tests(source_path: &str) -> Result<usize, String> {
                 source_path,
                 source_line_number(&program.source, doc.span.start),
                 count,
+                offline,
             )?;
             count += 1;
         }
@@ -333,6 +334,7 @@ fn compile_doc_example(
     source_path: &str,
     source_line: usize,
     index: usize,
+    offline: bool,
 ) -> Result<(), String> {
     let project = PathBuf::from("target/orust-doc-tests").join(index.to_string());
     fs::create_dir_all(project.join("src")).map_err(|error| error.to_string())?;
@@ -355,11 +357,28 @@ fn compile_doc_example(
         ),
     )
     .map_err(|error| error.to_string())?;
+    // The example is a separate Cargo workspace. Seed its lockfile from the
+    // source project so offline resolution retains the versions already tested
+    // by the project, including versions no longer selected by a fresh solve.
+    let generated_lock = project.join("Cargo.lock");
+    if let Some(lockfile) = fs::canonicalize(source_path).ok().and_then(|source| {
+        source
+            .ancestors()
+            .map(|ancestor| ancestor.join("Cargo.lock"))
+            .find(|candidate| candidate.is_file())
+    }) {
+        fs::copy(lockfile, &generated_lock).map_err(|error| error.to_string())?;
+    } else if generated_lock.exists() {
+        fs::remove_file(generated_lock).map_err(|error| error.to_string())?;
+    }
     write_generated_file(&project.join("src/main.rs"), orust_emit::emit(program))?;
 
-    let output = Command::new("cargo")
-        .args(["test", "--offline", "--manifest-path"])
-        .arg(&manifest)
+    let mut cargo = Command::new("cargo");
+    cargo.args(["test", "--manifest-path"]).arg(&manifest);
+    if offline {
+        cargo.arg("--offline");
+    }
+    let output = cargo
         .output()
         .map_err(|error| format!("doc: {source_path}:{source_line}: {error}"))?;
     if output.status.success() {
@@ -2508,7 +2527,7 @@ fn main() -> ExitCode {
         );
     }
     if doc_tests {
-        return match run_doc_tests(&path) {
+        return match run_doc_tests(&path, offline) {
             Ok(count) => {
                 println!("ok: {count} documentation test(s) in {path}");
                 ExitCode::SUCCESS
